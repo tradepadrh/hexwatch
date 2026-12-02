@@ -221,7 +221,13 @@ async function decodeTx(hash) {
 function dailyReport() {
   ensureDay();
   const scans = threat.recent().filter((r) => Date.parse(r.scannedAt) > Date.parse(daily.since));
-  return { ...daily, market: scanner.market(), flagged: scans.filter((r) => r.score >= 50).length, scanned: scans.length, topTokens: topTokens(5).map((t) => ({ sym: t.sym, token: t.token, padName: t.padName, vol24hUsd: t.vol24hUsd, mcUsd: t.mcUsd })), note: "Counts cover the time this server has been watching today." };
+  const off = CFG.tzOffset * 3600e3, dayStart = Math.floor((Date.now() + off) / 86400e3) * 86400e3 - off;
+  const born = scanner.tokens().filter((t) => (t.genesis || t.pad !== "dex") && !scanner.isQuote(t.id) && Date.parse(t.created || 0) >= dayStart);
+  const byPad = {}, hours = Array(24).fill(0);
+  for (const t of born) { byPad[t.padName || t.pad] = (byPad[t.padName || t.pad] || 0) + 1; hours[new Date(Date.parse(t.created) + off).getUTCHours()]++; }
+  const first = born.reduce((m, t) => Math.min(m, Date.parse(t.created)), Date.now());
+  const seenSince = new Date(Math.min(Date.parse(daily.since), first)).toISOString();
+  return { ...daily, since: seenSince, launches: Math.max(daily.launches, born.length), byPad: born.length >= daily.launches ? byPad : daily.byPad, hours: born.length >= daily.launches ? hours : daily.hours, market: scanner.market(), flagged: scans.filter((r) => r.score >= 50).length, scanned: scans.length, topTokens: topTokens(5).map((t) => ({ sym: t.sym, token: t.token, padName: t.padName, vol24hUsd: t.vol24hUsd, mcUsd: t.mcUsd })), note: "Counts cover the time this server has been watching today." };
 }
 
 // ---- Trust panel: dev wallet + burned supply, read live from the token contract ----
@@ -313,7 +319,7 @@ function routeScan(req, res, u, p, tail) {
   if (p.startsWith("/api/genesis/")) { if (!isAddr(tail)) return send(res, 400, { error: "send a 0x contract address" }); return json(res, genesis(tail)); }
   if (p.startsWith("/api/threat/")) { if (!isAddr(tail)) return send(res, 400, { error: "send a 0x contract address" }); return json(res, threat.scan(tail, { force: u.searchParams.get("fresh") === "1" })); }
   if (p.startsWith("/api/tx/")) { if (!/^0x[0-9a-fA-F]{64}$/.test(tail)) return send(res, 400, { error: "send a 0x transaction hash (64 hex characters)" }); return json(res, decodeTx(lc(tail))); }
-  if (p.startsWith("/api/cluster/")) { if (!isAddr(tail)) return send(res, 400, { error: "send a 0x contract address" }); return json(res, cluster.map(lc(tail))); }
+  if (p.startsWith("/api/cluster/")) { if (!isAddr(tail)) return send(res, 400, { error: "send a 0x contract address" }); return json(res, cluster.map(lc(tail)).catch((e) => { throw new Error(/fetch failed|timeout|aborted|ENOTFOUND|ECONN/i.test(String(e.message || e)) ? "the Elysium explorer API did not answer, so the holder list could not be read. Try again in a minute." : String(e.message || e)); })); }
   if (p.startsWith("/api/swaptest/")) { if (!isAddr(tail)) return send(res, 400, { error: "bad address" }); return json(res, swapTestToken(tail, Math.min(1e5, Math.max(1, +u.searchParams.get("usd") || 50)))); }
   send(res, 404, { error: "not found" });
 }

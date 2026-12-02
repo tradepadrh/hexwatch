@@ -164,7 +164,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 .sheet h3::before{content:"> "}
 .sheet .kv{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:12px 0}
 .sheet .kv div{background:var(--cell);padding:6px 8px;color:var(--dim)}
-.sheet .kv strong{display:block;color:var(--ink);font-size:16px;word-break:break-all}
+.sheet .kv strong{display:block;color:var(--ink);font-size:16px;overflow-wrap:anywhere}
 .dial{display:flex;gap:16px;align-items:center;border:1px solid rgba(255,106,26,.5);box-shadow:inset 0 0 16px rgba(255,106,26,.1);padding:10px 12px;margin:10px 0}
 .dial .bigs{font:800 54px/1 var(--sans)}
 .sig{list-style:none;padding:0;margin:0}
@@ -173,7 +173,8 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 .sig b{display:inline-block;min-width:40px;color:var(--or)}
 .okl{columns:2 280px;color:var(--dim);padding-left:16px;margin:0}
 .note{color:var(--dim);border:1px dashed var(--line-2);padding:7px 9px;margin-top:10px}
-.addr{color:var(--dim);word-break:break-all}
+.addr{color:var(--dim);overflow-wrap:anywhere}
+.sheet code{overflow-wrap:anywhere}
 .sheet p{max-width:78ch}
 .hp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0}
 .hp-tier{border:1px solid var(--line-2);padding:10px}
@@ -265,7 +266,7 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
 @media (max-width:1100px){
   .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
   .panels{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .panels .wide{grid-column:1 / -1}
+  .panels .wide{grid-column:1 / -1;order:5}
   .pads{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* phone */
@@ -976,7 +977,7 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
     loading('Launchpads');
     const d = await getJSON('/api/launchpads').catch(() => ({launchpads: []}));
     const rows = d.launchpads;
-    openModal(`<h2 id="mTitle">Launchpads on <b>Elysium</b></h2><p>${rows.filter((p) => p.labelled).length - 1} labelled launchpads across ${(d.chain && d.chain.poolManagers || []).length} Uniswap v4 PoolManagers and a dozen V3 factories. Hooks in violet were found automatically; check them before trusting their pools.</p>
+    openModal(`<h2 id="mTitle">Launchpads on <b>Elysium</b></h2><p>${rows.filter((p) => p.labelled).length - 1} labelled launchpads across ${(d.chain && d.chain.poolManagers || []).length} Uniswap v4 PoolManagers and a dozen V3 factories. Hooks marked unlabelled were found automatically; check them before trusting their pools.</p>
       <div class="tscroll"><table><thead><tr><th>Launchpad</th><th>How it launches</th><th class="r">Launches 1h</th><th class="r">Tracked</th><th class="r">Volume</th><th class="r">Flagged</th></tr></thead><tbody>${rows.map((p) => `<tr data-pad="${esc(p.id)}"><td><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${padColor(p.id)};margin-right:6px"></i><b style="color:${p.labelled ? 'inherit' : 'var(--violet)'}">${esc(p.name)}</b>${p.site ? ` <a href="${esc(p.site)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">site</a>` : ''}</td><td class="addr">${esc(p.model)}${p.launchers && p.launchers.length ? `<br>launcher ${p.launchers.map((l) => short(l.address)).join(', ')}` : ''}</td><td class="r num">${p.launches1h}</td><td class="r num">${p.tracked}</td><td class="r num">${usd(p.vol24hUsd)}</td><td class="r num">${p.flagged || ''}</td></tr>`).join('')}</tbody></table></div>
       <p class="note">Missing a launchpad or spotted a wrong label? Add it with the <code>LAUNCHPADS_JSON</code> setting, no code change needed.</p>`);
     document.querySelectorAll('#mBody tr[data-pad]').forEach((r) => r.onclick = () => { S.padFilter = r.dataset.pad; $('#padFilter').value = r.dataset.pad; renderArrivals(); closeModal(); $('#hArr').scrollIntoView({behavior: 'smooth'}); });
