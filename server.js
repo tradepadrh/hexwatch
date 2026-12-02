@@ -16,7 +16,14 @@ const { createWatch } = require("./lib/watch");
 const { createCluster } = require("./lib/cluster");
 const { createHolder } = require("./lib/holder");
 
-const env = (k, d = "") => (process.env[k] == null || process.env[k] === "" ? d : process.env[k]);
+// ---- live settings: values saved from /admin override Railway Variables and apply at once, with no restart.
+// They live in CONFIG_FILE (on the Railway Volume) so they survive redeploys. Only these keys can be changed live.
+const LIVE_KEYS = ["TOKEN_CA", "TOKEN_TICKER", "LAUNCHPAD_NAME", "LAUNCHPAD_URL", "PROJECT_X", "TELEGRAM_URL", "WEBSITE_URL", "DEV_NAME", "DEV_X", "DEV_ROLE", "DEV_BIO", "DEV_WALLET", "BURN_TX", "BRAND_NAME", "BRAND_SUB", "PROJECT_NAME", "SITE_TITLE", "SITE_DESCRIPTION"];
+const CONFIG_FILE = process.env.CONFIG_FILE || (process.env.WATCH_FILE ? path.join(path.dirname(process.env.WATCH_FILE), "config.json") : path.join(__dirname, "data", "config.json"));
+let OVR = {};
+try { const j = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); for (const k of LIVE_KEYS) if (typeof j[k] === "string") OVR[k] = j[k]; } catch (_) {}
+function saveOverrides() { fs.mkdirSync(path.dirname(CONFIG_FILE), { recursive: true }); const tmp = CONFIG_FILE + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(OVR, null, 2)); fs.renameSync(tmp, CONFIG_FILE); }
+const env = (k, d = "") => (OVR[k] != null && OVR[k] !== "" ? OVR[k] : process.env[k] == null || process.env[k] === "" ? d : process.env[k]);
 const CFG = {
   port: +env("PORT", 8787),
   host: env("HOST", "0.0.0.0"),
@@ -101,7 +108,7 @@ function countDaily(ev) {
 }
 
 // ---------------------------------------------------------------- threat queue
-const threat = createThreat({ scanner, registry, swapTestToken, official: { ca: SITE().TOKEN_CA, ticker: SITE().TOKEN_TICKER, name: SITE().PROJECT_NAME } });
+const threat = createThreat({ scanner, registry, swapTestToken, official: { get ca() { return SITE().TOKEN_CA; }, get ticker() { return SITE().TOKEN_TICKER; }, get name() { return SITE().PROJECT_NAME; } } });
 const queue = []; const queued = new Set(); let running = 0;
 function enqueue(a, front = false) {
   a = lc(a);
@@ -340,9 +347,39 @@ function holderRoute(req, res, u, p) {
   if (p === "/api/holder/me") { holder.resolve(req).then((h) => send(res, 200, h ? { holder: true, ...h } : { holder: false })).catch(() => send(res, 200, { holder: false })); return; }
   send(res, 404, { error: "not found" });
 }
+// ---- /admin: change token CA, links and brand while the server keeps running
+const adminFails = new Map();
+function adminConfig(req, res) {
+  const want = env("ADMIN_TOKEN"), ip = clientIp(req), f = adminFails.get(ip) || { n: 0, t: 0 };
+  if (!want || want.length < 12) return send(res, 403, { error: "admin is off: set ADMIN_TOKEN (at least 12 characters) in Railway Variables first" });
+  if (f.n >= 5 && Date.now() - f.t < 10 * 60e3) return send(res, 429, { error: "too many wrong tokens, wait 10 minutes" });
+  const got = String(req.headers["x-admin-token"] || ""), a = Buffer.from(got), b = Buffer.from(want);
+  if (a.length !== b.length || !require("crypto").timingSafeEqual(a, b)) { adminFails.set(ip, { n: f.n + 1, t: Date.now() }); return send(res, 401, { error: "wrong admin token" }); }
+  adminFails.delete(ip);
+  const view = () => ({ keys: LIVE_KEYS, values: (() => { const S = SITE(); return Object.fromEntries(LIVE_KEYS.map((k) => [k, S[k] != null ? String(S[k]) : env(k)])); })(), saved: { ...OVR }, file: CONFIG_FILE, persistent: !!(process.env.CONFIG_FILE || process.env.WATCH_FILE) });
+  if (req.method === "GET") return send(res, 200, view());
+  if (req.method !== "POST") return send(res, 405, { error: "GET or POST" });
+  readBody(req).then((body) => {
+    const errs = [];
+    for (const [k, v0] of Object.entries(body || {})) {
+      if (!LIVE_KEYS.includes(k)) { errs.push(`${k} cannot be changed live`); continue; }
+      const v = String(v0 ?? "").trim().slice(0, 500);
+      if (k === "TOKEN_CA" && v && !isAddr(v)) { errs.push("TOKEN_CA must be 0x + 40 hex characters"); continue; }
+      if (k === "DEV_WALLET" && v && !isAddr(v)) { errs.push("DEV_WALLET must be 0x + 40 hex characters"); continue; }
+      if (/_URL$|^PROJECT_X$|^DEV_X$/.test(k) && v && !/^https:\/\//.test(v)) { errs.push(`${k} must start with https://`); continue; }
+      if (v) OVR[k] = v; else delete OVR[k]; // empty = fall back to the Railway Variable
+    }
+    if (errs.length) return send(res, 400, { error: errs.join("; ") });
+    try { saveOverrides(); } catch (e) { return send(res, 500, { error: "could not write " + CONFIG_FILE + ": " + e.message }); }
+    broadcast("config", { ...SITE(), AI_ENABLED: ai.enabled() });
+    console.log("admin: live settings changed:", Object.keys(body || {}).join(", "));
+    send(res, 200, { ok: true, ...view() });
+  }).catch((e) => send(res, 400, { error: String(e.message || e) }));
+}
+
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x"), p = u.pathname, tail = decodeURIComponent(p.split("/").pop() || "");
-  if (req.method === "OPTIONS") { res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST", "access-control-allow-headers": "content-type, x-hexwatch-pass" }); return res.end(); }
+  if (req.method === "OPTIONS") { res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST", "access-control-allow-headers": "content-type, x-hexwatch-pass, x-admin-token" }); return res.end(); }
   if (p === "/api/health") { const s = scanner.status(); return send(res, 200, { ok: !!stats.block && !s.lastError, block: stats.block, hypeUsd: s.hypeUsd, priceSource: s.priceSource, scanner: s, ai: ai.enabled(), clients: clients.size, watch: watch.status() }); }
   if (p === "/api/config") return send(res, 200, { ...SITE(), AI_ENABLED: ai.enabled() });
   if (p === "/api/state") return send(res, 200, { stats: publicStats(), market: scanner.market(), feed: feed.slice(0, 100), marketHist, tokens: recentTokens(140), top: topTokens(20), launchpads: launchpadsView().launchpads });
@@ -374,6 +411,8 @@ const server = http.createServer((req, res) => {
     if (!cached && heavyLimited(clientIp(req))) return send(res, 429, { error: "Too many scans, wait a minute." });
     return routeScan(req, res, u, p, tail);
   }
+  if (p === "/admin" || p === "/admin/") { try { return send(res, 200, fs.readFileSync(path.join(PUB, "admin.html"), "utf8"), MIME[".html"]); } catch (e) { return send(res, 404, { error: "not found" }); } }
+  if (p === "/api/admin/config") return adminConfig(req, res);
   if (p === "/api/ask" && req.method === "POST") {
     readBody(req).then(async (b) => {
       const ctx = { official: { name: SITE().PROJECT_NAME }, padNames: registry.PADS.map((x) => x.name) };

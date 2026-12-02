@@ -914,6 +914,8 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
       renderFeed();
     });
     es.addEventListener('ticks', (m) => onTicks(JSON.parse(m.data)));
+    // settings changed from /admin (new CA, links): apply without a reload
+    es.addEventListener('config', (m) => { Object.assign(ENV, JSON.parse(m.data)); renderCA(); });
     es.addEventListener('meta', (m) => { const x = JSON.parse(m.data); for (const t of [S.byToken.get(x.token), ...S.tokens.filter((t) => t.token === x.token), ...S.top.filter((t) => t.token === x.token)]) if (t) { t.sym = x.sym; t.name = x.name; } });
     es.addEventListener('scan', (m) => { const s = JSON.parse(m.data), t = S.byToken.get(s.token); dispatch('judge', s.score >= 50); if ((s.signals || []).some((x) => /SELL BLOCKED|HOOK TAX|UNLABELLED HOOK/.test(x))) setTimeout(() => dispatch('auditor', true), 400); if (t) { t.threat = s; renderArrivals(); renderCounts(); } });
   }

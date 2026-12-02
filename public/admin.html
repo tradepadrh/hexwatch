@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hexwatch admin</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0b0e12;--card:#12161b;--line:#3a2516;--or:#ff6a1a;--ink:#f2ece8;--dim:#a89a90;--faint:#6d6259;--ok:#3ddc97;--bad:#ff2e4d;--mono:"DM Mono",ui-monospace,Consolas,monospace;--sans:"DM Sans",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+main{max-width:720px;margin:0 auto;padding:28px 16px 60px}
+h1{font:800 24px/1.1 var(--sans);margin:0 0 4px}
+h1 span{color:var(--faint);font-weight:500}
+p{color:var(--dim);margin:6px 0}
+.card{background:var(--card);border:1px solid var(--line);padding:16px;margin-top:16px}
+.card h2{font:700 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--or);margin:0 0 12px}
+label{display:block;font:500 11px/1 var(--mono);letter-spacing:.06em;color:var(--dim);margin:12px 0 5px}
+label em{font-style:normal;color:var(--faint)}
+input{width:100%;height:40px;background:#0b0e12;border:1px solid #4a2a16;color:var(--ink);padding:0 10px;font:14px var(--mono)}
+input:focus{outline:2px solid var(--or);outline-offset:0;border-color:var(--or)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+button{height:42px;padding:0 20px;border:1px solid var(--or);background:var(--or);color:#0b0e12;font:700 13px var(--mono);letter-spacing:.08em;cursor:pointer}
+button.ghost{background:transparent;color:var(--or)}
+button:disabled{opacity:.5;cursor:wait}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.msg{font:13px var(--mono)}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.src{font:11px var(--mono);color:var(--faint);margin-top:4px}
+.src b{color:var(--ok);font-weight:500}
+.warn{border-color:#6a4a10;color:#ffd166}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>HEXWATCH <span>// admin</span></h1>
+  <p>Change the token CA, links and brand while the server keeps running. Saved values apply at once for every visitor and stay after redeploys.</p>
+
+  <section class="card" id="login">
+    <h2>Sign in</h2>
+    <label for="tok">Admin token <em>(the ADMIN_TOKEN Variable in Railway)</em></label>
+    <input id="tok" type="password" autocomplete="current-password">
+    <div class="bar"><button id="go">Open settings</button><span class="msg" id="lmsg"></span></div>
+  </section>
+
+  <form id="f" hidden>
+    <section class="card warn" id="persist" hidden><p id="persistT"></p></section>
+    <section class="card">
+      <h2>Token</h2>
+      <label for="TOKEN_CA">Contract address <em>(empty = pre-launch)</em></label><input id="TOKEN_CA" spellcheck="false" placeholder="0x…"><div class="src" data-k="TOKEN_CA"></div>
+      <div class="row">
+        <div><label for="TOKEN_TICKER">Ticker</label><input id="TOKEN_TICKER" placeholder="$HXW"><div class="src" data-k="TOKEN_TICKER"></div></div>
+        <div><label for="LAUNCHPAD_NAME">Launchpad</label><input id="LAUNCHPAD_NAME" placeholder="Montra"><div class="src" data-k="LAUNCHPAD_NAME"></div></div>
+      </div>
+      <label for="LAUNCHPAD_URL">Token page on the launchpad</label><input id="LAUNCHPAD_URL" placeholder="https://…"><div class="src" data-k="LAUNCHPAD_URL"></div>
+    </section>
+    <section class="card">
+      <h2>Channels and trust</h2>
+      <div class="row">
+        <div><label for="PROJECT_X">X</label><input id="PROJECT_X" placeholder="https://x.com/…"><div class="src" data-k="PROJECT_X"></div></div>
+        <div><label for="TELEGRAM_URL">Telegram</label><input id="TELEGRAM_URL" placeholder="https://t.me/…"><div class="src" data-k="TELEGRAM_URL"></div></div>
+      </div>
+      <label for="WEBSITE_URL">Website</label><input id="WEBSITE_URL" placeholder="https://…"><div class="src" data-k="WEBSITE_URL"></div>
+      <div class="row">
+        <div><label for="DEV_WALLET">Dev wallet</label><input id="DEV_WALLET" spellcheck="false" placeholder="0x…"><div class="src" data-k="DEV_WALLET"></div></div>
+        <div><label for="BURN_TX">Burn tx</label><input id="BURN_TX" spellcheck="false" placeholder="0x…"><div class="src" data-k="BURN_TX"></div></div>
+      </div>
+      <div class="row">
+        <div><label for="DEV_NAME">Dev name</label><input id="DEV_NAME"><div class="src" data-k="DEV_NAME"></div></div>
+        <div><label for="DEV_X">Dev X</label><input id="DEV_X" placeholder="https://x.com/…"><div class="src" data-k="DEV_X"></div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Brand <em style="font-style:normal;color:var(--faint);letter-spacing:0;text-transform:none">(visitors see these after a page reload)</em></h2>
+      <div class="row">
+        <div><label for="BRAND_NAME">Brand name</label><input id="BRAND_NAME"><div class="src" data-k="BRAND_NAME"></div></div>
+        <div><label for="BRAND_SUB">Brand sub</label><input id="BRAND_SUB"><div class="src" data-k="BRAND_SUB"></div></div>
+      </div>
+      <label for="SITE_DESCRIPTION">Link preview description</label><input id="SITE_DESCRIPTION"><div class="src" data-k="SITE_DESCRIPTION"></div>
+    </section>
+    <div class="bar"><button id="save">Save, no restart</button><button type="button" class="ghost" id="reload">Reload values</button><span class="msg" id="msg" role="status"></span></div>
+    <p style="margin-top:14px;font-size:12px">Leave a field empty and save to go back to the value from Railway Variables.</p>
+  </form>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let TOKEN = sessionStorage.getItem('hxAdmin') || '', KEYS = [], SAVED = {};
+async function api(method, body) {
+  const r = await fetch('/api/admin/config', { method, headers: { 'content-type': 'application/json', 'x-admin-token': TOKEN }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j;
+}
+function fill(d) {
+  KEYS = d.keys; SAVED = d.saved || {};
+  for (const k of KEYS) { const el = $(k); if (el) el.value = d.values[k] || ''; }
+  document.querySelectorAll('.src').forEach((e) => { const k = e.dataset.k; e.innerHTML = SAVED[k] ? '<b>saved here</b>, overrides Railway' : d.values[k] ? 'from Railway Variables' : 'empty'; });
+  $('persist').hidden = d.persistent;
+  $('persistT').textContent = `No Volume found: saved values go to ${d.file} and are lost on the next redeploy. Add a Volume at /app/data and set WATCH_FILE=/app/data/watch.json to keep them.`;
+}
+async function open_() {
+  $('lmsg').textContent = ''; $('go').disabled = true;
+  try { const d = await api('GET'); sessionStorage.setItem('hxAdmin', TOKEN); $('login').hidden = true; $('f').hidden = false; fill(d); }
+  catch (e) { $('lmsg').className = 'msg bad'; $('lmsg').textContent = e.message; sessionStorage.removeItem('hxAdmin'); }
+  $('go').disabled = false;
+}
+$('go').onclick = () => { TOKEN = $('tok').value.trim(); open_(); };
+$('tok').onkeydown = (e) => { if (e.key === 'Enter') $('go').click(); };
+$('reload').onclick = open_;
+$('f').onsubmit = async (e) => {
+  e.preventDefault(); const body = {};
+  for (const k of KEYS) { const el = $(k); if (!el) continue; const v = el.value.trim(); if (v !== (SAVED[k] || '') && !(v === '' && !SAVED[k])) { if (v !== '' || SAVED[k]) body[k] = v; } }
+  // a value equal to the Railway one does not need saving
+  const m = $('msg'); $('save').disabled = true;
+  try { const d = await api('POST', body); fill(d); m.className = 'msg ok'; m.textContent = Object.keys(body).length ? `Saved ${Object.keys(body).join(', ')}. Live now, no restart.` : 'Nothing changed.'; }
+  catch (err) { m.className = 'msg bad'; m.textContent = err.message; }
+  $('save').disabled = false;
+};
+if (TOKEN) open_();
+</script>
+</body>
+</html>

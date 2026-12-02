@@ -126,6 +126,14 @@ Klik service → **+ New → Volume**, mount path `/app/data`. Lalu set `WATCH_F
 - Buka tab **Deployments → View Logs**. Baris yang diawali `⚠ config:` menunjukkan pengaturan yang masih perlu diisi.
 - Tes link preview: tempel domain kamu di kolom tweet baru di X (tidak perlu dikirim). Gambar yang muncul adalah `public/og.jpg`.
 
+### Ganti CA tanpa restart
+Mengubah Variables di Railway selalu memicu redeploy. Untuk CA, link, dan teks brand, pakai halaman admin:
+1. Sekali saja: set `ADMIN_TOKEN` di Variables (string acak min. 12 karakter) dan pastikan Volume `/app/data` + `WATCH_FILE=/app/data/watch.json` sudah ada.
+2. Buka `https://domain-kamu/admin`, masukkan `ADMIN_TOKEN`, isi CA, klik **Save, no restart**.
+3. CA langsung tampil di semua halaman yang sedang terbuka, Holder Pass langsung aktif, dan pengecekan peniruan ticker memakai CA baru. Nilainya disimpan di `/app/data/config.json`, jadi tetap ada setelah redeploy.
+
+Nilai yang disimpan di admin mengalahkan Variables. Kosongkan kolomnya lalu simpan untuk kembali ke nilai dari Variables.
+
 ### Domain sendiri (opsional)
 **Settings → Networking → Custom Domain**, ikuti petunjuk DNS-nya, lalu ganti `SITE_URL` ke domain baru.
 
