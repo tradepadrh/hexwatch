@@ -254,6 +254,13 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 .hcard .stats em{display:block;font-style:normal;color:var(--faint);font-size:10.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:1100px){.hcard{grid-template-columns:minmax(0,1fr)}.hid{border-right:0;border-bottom:1px solid rgba(255,106,26,.22)}.hcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.hcard .stats div:nth-child(4){border-left:0}.hcard .stats div:nth-child(n+4){border-top:1px solid rgba(255,106,26,.16)}}
 @media (max-width:700px){.hcard .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hcard .stats div{padding:11px 12px}.hcard .stats div:nth-child(4){border-left:1px solid rgba(255,106,26,.16)}.hcard .stats div:nth-child(odd){border-left:0}.hcard .stats div:nth-child(n+3){border-top:1px solid rgba(255,106,26,.16)}.hid{padding:12px}}
+/* verdict badges */
+.vd{display:inline-block;font:700 9.5px/1 var(--mono);letter-spacing:.06em;padding:2px 4px 1px;border:1px solid currentColor;vertical-align:1px;margin-left:2px}
+.vd.elig{color:#3ddc97;background:rgba(61,220,151,.12)}
+.vd.danger{color:#ff2e4d;background:rgba(255,46,77,.14)}
+tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-child{box-shadow:inset 2px 0 0 #3ddc97}
+.cells span.elig{color:#3ddc97;box-shadow:inset 0 0 0 1px rgba(61,220,151,.45)}
+.vlegend{display:flex;gap:12px;flex-wrap:wrap;color:var(--faint);font-size:11px}
 /* tablet */
 @media (max-width:1100px){
   .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -390,7 +397,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 </section>
 
 <section class="wrap blk mkwrap" aria-labelledby="hMk">
-  <div class="shead"><h2>// markets</h2><span>every pool priced from on-chain reserves</span></div>
+  <div class="shead"><h2>// markets</h2><span>every pool priced from on-chain reserves</span><span class="vlegend"><span><span class="vd elig">ELIG</span> low threat score, real liquidity, sells work</span><span><span class="vd danger">DANGER</span> high threat score or sells blocked</span></span></div>
   <section class="p" aria-labelledby="hMk">
     <div class="ph"><span id="hMk">markets</span><div class="tabs" role="tablist" id="mkTabs"><button role="tab" aria-selected="true" data-by="vol24hUsd">volume</button><button role="tab" aria-selected="false" data-by="vol5mUsd">5 min</button><button role="tab" aria-selected="false" data-by="mcUsd">mcap</button></div></div>
     <div class="pb tscroll"><table class="num"><thead><tr><th>token</th><th>launchpad</th><th class="r">price</th><th class="r">mcap</th><th class="r">liquidity</th><th class="r">volume</th><th class="r">24h</th><th class="r">risk</th></tr></thead><tbody id="mkBody"></tbody></table></div>
@@ -421,6 +428,10 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const short = (a) => a ? a.slice(0, 6) + '…' + a.slice(-4) : '?';
+  // verdict, same rule as the server: danger = high score or sells blocked; elig = low score + real liquidity
+  const VD = { d: ENV.DANGER_MIN_SCORE ?? 50, e: ENV.ELIG_MAX_SCORE ?? 24, l: ENV.ELIG_MIN_LIQ_USD ?? 3000 };
+  const vOf = (t) => { const th = t && t.threat; if (!th) return null; if ((th.signals || []).includes('SELL BLOCKED') || th.score >= VD.d) return 'danger'; if (th.score <= VD.e && (t.liqUsd || 0) >= VD.l) return 'elig'; return null; };
+  const vBadge = (t) => { const v = vOf(t); return v ? `<span class="vd ${v}" title="${v === 'elig' ? 'eligible: low threat score, real liquidity, sells work' : 'danger: high threat score or sells blocked'}">${v === 'elig' ? 'ELIG' : 'DANGER'}</span>` : ''; };
   const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a || '');
   const isTx = (a) => /^0x[0-9a-fA-F]{64}$/.test(a || '');
   const usd = (x) => x == null ? '–' : x >= 1e9 ? '$' + (x / 1e9).toFixed(2) + 'B' : x >= 1e6 ? '$' + (x / 1e6).toFixed(2) + 'M' : x >= 1e4 ? '$' + (x / 1e3).toFixed(1) + 'K' : x >= 1 ? '$' + Math.round(x).toLocaleString('en-US') : x > 0 ? '$' + x.toFixed(2) : '$0';
@@ -485,7 +496,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
   function renderArrivals(freshId) {
     const list = S.tokens.filter((t) => S.padFilter === 'all' || t.pad === S.padFilter).slice(0, 12);
     $('#arrCount').textContent = S.padFilter === 'all' ? 'newest' : (S.pads.find((p) => p.id === S.padFilter) || {}).name || '';
-    $('#arrivals').innerHTML = list.length ? list.map((t) => `<li data-ca="${t.token}" class="${t.token === freshId ? 'fresh' : ''}" tabindex="0"><span class="t num">${ago(t.created)}</span><span class="s">${esc(t.sym)} <span class="chip">${esc(t.padName)}</span></span>${pill(t.threat)}</li>`).join('') : `<li class="empty">no launches from this launchpad yet</li>`;
+    $('#arrivals').innerHTML = list.length ? list.map((t) => `<li data-ca="${t.token}" class="${t.token === freshId ? 'fresh' : ''}" tabindex="0"><span class="t num">${ago(t.created)}</span><span class="s">${esc(t.sym)} ${vBadge(S.byToken.get(t.token) || t)} <span class="chip">${esc(t.padName)}</span></span>${pill(t.threat)}</li>`).join('') : `<li class="empty">no launches from this launchpad yet</li>`;
     graphLayout();
   }
   function renderPadFilter() {
@@ -512,7 +523,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
       return `<article class="p pad ${live ? '' : 'idle'} ${p.labelled === false ? 'unl' : ''}" data-pad="${esc(p.id)}" tabindex="0" aria-label="${esc(p.name)} launchpad">
         <div class="ph"><span>${esc(p.name.toLowerCase())}</span><small>${p.labelled === false ? 'unlabelled' : live ? 'live' : 'idle'}</small></div>
         <div class="pb"><div class="kv num"><span>launches 1h</span><span>${p.launches1h}</span><span>tracked</span><span>${p.tracked}</span><span>volume</span><span>${usd(p.vol24hUsd)}</span><span>flagged</span><span class="${p.flagged ? 'bad' : ''}">${p.flagged}</span></div>
-        <div class="cells num">${toks.map((t) => `<span class="${t.threat && t.threat.score >= 50 ? 'hot' : Date.now() - Date.parse(t.created) < 120000 ? 'new' : ''}" data-ca="${t.token}" title="${esc(t.sym)} · ${t.threat ? 'score ' + t.threat.score : 'scan pending'}">${esc(t.sym)}</span>`).join('')}${'<span>·</span>'.repeat(Math.max(0, 3 - toks.length))}</div>
+        <div class="cells num">${toks.map((t) => `<span class="${vOf(t) === 'danger' ? 'hot' : vOf(t) === 'elig' ? 'elig' : Date.now() - Date.parse(t.created) < 120000 ? 'new' : ''}" data-ca="${t.token}" title="${esc(t.sym)} · ${t.threat ? 'score ' + t.threat.score : 'scan pending'}">${esc(t.sym)}</span>`).join('')}${'<span>·</span>'.repeat(Math.max(0, 3 - toks.length))}</div>
         <div class="spark" title="launches per 2.5 min, last hour">${bars.map((v, i) => `<i class="${i === 23 && v ? 'on' : ''}" style="height:${v ? Math.max(15, v / bmax * 100) : 4}%"></i>`).join('')}</div>
         <div class="foot"><span>${esc((p.pms && p.pms.length ? 'pm ' + p.pms.join('+') : p.model || '').slice(0, 34))}</span><span>${p.launches5m ? p.launches5m + ' in 5m' : ''}</span></div></div></article>`;
     }).join('') + (hidden > 0 ? `<button class="p pad more" data-open="launchpads"><span><b>+${hidden}</b>more launchpads and unlabelled hooks<br><span class="or">open the full list</span></span></button>` : '') : '<div class="p"><div class="ph">launchpads</div><div class="pb empty">launchpads appear as soon as their first pool is seen</div></div>');
@@ -544,7 +555,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
   function renderMarket() {
     const rows = [...S.top].sort((a, b) => (b[S.mkBy] || 0) - (a[S.mkBy] || 0)).slice(0, 20);
     const vk = S.mkBy === 'vol5mUsd' ? 'vol5mUsd' : 'vol24hUsd';
-    $('#mkBody').innerHTML = rows.length ? rows.map((t) => `<tr data-ca="${t.token}" tabindex="0"><td><b>${esc(t.sym)}</b></td><td>${padChip(t)}</td><td class="r">${price(t.priceUsd)}</td><td class="r">${usd(t.mcUsd)}</td><td class="r">${usd(t.liqUsd)}</td><td class="r">${usd(t[vk])}</td><td class="r ${t.chg24 > 0 ? 'up' : t.chg24 < 0 ? 'down' : ''}">${t.chg24 == null ? '–' : (t.chg24 > 0 ? '+' : '') + t.chg24 + '%'}</td><td class="r">${pill(t.threat)}</td></tr>`).join('') : `<tr><td colspan="8" class="empty">markets fill in as swaps arrive</td></tr>`;
+    $('#mkBody').innerHTML = rows.length ? rows.map((t) => `<tr data-ca="${t.token}" tabindex="0" class="${vOf(t) || ''}"><td><b>${esc(t.sym)}</b> ${vBadge(t)}</td><td>${padChip(t)}</td><td class="r">${price(t.priceUsd)}</td><td class="r">${usd(t.mcUsd)}</td><td class="r">${usd(t.liqUsd)}</td><td class="r">${usd(t[vk])}</td><td class="r ${t.chg24 > 0 ? 'up' : t.chg24 < 0 ? 'down' : ''}">${t.chg24 == null ? '–' : (t.chg24 > 0 ? '+' : '') + t.chg24 + '%'}</td><td class="r">${pill(t.threat)}</td></tr>`).join('') : `<tr><td colspan="8" class="empty">markets fill in as swaps arrive</td></tr>`;
   }
 
   // ---------- launch graph ----------
@@ -631,7 +642,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     // ring of bars: one bar per token, newest at the top going clockwise
     const toks = S.tokens.slice(0, narrow ? 90 : 150), n = Math.max(toks.length, narrow ? 60 : 96);
     const vmax = Math.max(1, ...toks.map((tk) => tk.vol24hUsd || 0));
-    let flagged = 0, fresh = 0, hot = 0, scoreSum = 0, scored = 0;
+    let flagged = 0, fresh = 0, hot = 0, scoreSum = 0, scored = 0, eligN = 0, dangerN = 0;
     G.radarHit = [];
     const r0 = R * 1.0, maxL = R * (narrow ? .42 : .5), bw = Math.max(1.5, Math.min(5, TAU * r0 / n * .62));
     const rot = reduce ? 0 : t * .05, sweep = reduce ? -9 : (t * 1.1) % TAU;
@@ -655,8 +666,11 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
         target += kick * 14;
         if (G.hover && G.hover.t === tk) target += 5;
         const prev = G.ringLen.get(tk.token); len = prev == null ? target : prev + (target - prev) * .14; G.ringLen.set(tk.token, len);
-        col = score != null && score >= 75 ? '#ff2e4d' : score != null && score >= 50 ? '#ff7a8e' : lit > .2 ? '#ffd9c2' : '#c9b8ab';
-        if (isNew) col = '#55d6ff';
+        const vd = vOf(S.byToken.get(tk.token) || tk);
+        col = vd === 'danger' ? (score >= 75 ? '#ff2e4d' : '#ff6b81') : vd === 'elig' ? '#3ddc97' : lit > .2 ? '#ffd9c2' : '#c9b8ab';
+        if (isNew && !vd) col = '#55d6ff';
+        if (vd === 'elig') eligN++; if (vd === 'danger') dangerN++;
+        if (vd) { const d = r0 + len + 5; c.fillStyle = col; c.beginPath(); c.arc(cx + ca * d, cy + sa * d, vd === 'danger' ? 2.4 : 2, 0, TAU); c.fill(); }
         if (fl || kick > .5 || (G.hover && G.hover.t === tk)) col = '#ffffff';
         if (kick > 0) { const d = r0 + len + (1 - kick) * 46; c.fillStyle = `rgba(255,214,180,${kick})`; c.beginPath(); c.arc(cx + ca * d, cy + sa * d, 1.6 + kick * 1.4, 0, TAU); c.fill(); }
         const hx = cx + ca * (r0 + len / 2), hy = cy + sa * (r0 + len / 2), hs = Math.max(8, len / 2 + 4);
@@ -674,7 +688,12 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     c.beginPath(); c.arc(cx, cy, r0 + maxL + 20, 0, TAU); c.stroke();
     c.setLineDash([]); c.lineDashOffset = 0;
     // orbit cards: busiest launchpads + "you · scan"
-    const padsTop = S.pads.filter((p) => p.tracked > 0 && p.id !== 'dex').sort((a, b) => (b.vol24hUsd || 0) - (a.vol24hUsd || 0) || b.tracked - a.tracked).slice(0, narrow ? 5 : 9);
+    const byV = (a, b) => (b.vol24hUsd || 0) - (a.vol24hUsd || 0) || b.tracked - a.tracked, slotsMax = narrow ? 5 : 9;
+    const labPads = S.pads.filter((p) => p.tracked > 0 && p.id !== 'dex' && p.labelled !== false).sort(byV);
+    // an unlabelled hook earns a seat only with real volume: at least $50K a day and more than the quietest labelled pad shown
+    const floorV = Math.max(50000, labPads.length >= slotsMax ? (labPads[slotsMax - 1].vol24hUsd || 0) : 0);
+    const busyHooks = S.pads.filter((p) => p.labelled === false && p.tracked > 0 && (p.vol24hUsd || 0) >= floorV).sort(byV).slice(0, 2);
+    const padsTop = [...labPads.slice(0, slotsMax - busyHooks.length), ...busyHooks].sort(byV);
     const slots = padsTop.length + 1, youSlot = Math.min(slots - 1, Math.round(slots / 2));
     const cards = []; let pi = 0;
     for (let k = 0; k < slots; k++) {
@@ -743,7 +762,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     c.font = '400 10px "DM Mono", monospace';
     const L0 = H.x0 + 2, Rx = H.x1 - 2, T = 40;
     let lx2 = L0; const seg = (txt, col) => { c.fillStyle = col; c.fillText(txt, lx2, T); lx2 += c.measureText(txt).width + 14; };
-    seg(`ring ${toks.length} tokens`, '#8a7a70'); seg(`new ${fresh}`, '#55d6ff'); seg(`swapping ${hot}`, '#d6f6ff'); if (!narrow) seg(`flagged ${flagged}`, flagged ? '#ff2e4d' : '#8a7a70');
+    seg(`ring ${toks.length} tokens`, '#8a7a70'); seg(`new ${fresh}`, '#55d6ff'); if (!narrow) seg(`swapping ${hot}`, '#d6f6ff'); seg(`● elig ${eligN}`, '#3ddc97'); seg(`● danger ${dangerN}`, dangerN ? '#ff2e4d' : '#8a7a70');
     const rt = narrow ? '' : `swaps/m ${st.spm} · ${st.bps || '–'} blk/s`, rw = c.measureText(rt).width;
     if (rt && lx2 + 10 < Rx - rw) { c.fillStyle = '#8a7a70'; c.textAlign = 'right'; c.fillText(rt, Rx, T); c.textAlign = 'left'; }
     // crew row
@@ -802,10 +821,10 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     }
     G.hit = [];
     for (const n of G.toks) {
-      const t = S.byToken.get(n.t.token) || n.t, crit = t.threat && t.threat.score >= 75, flag = t.threat && t.threat.score >= 50, fresh = tnow - Date.parse(t.created) < 90000, p = padOf.get(t.pad), dim = p && !p.active, fl = (G.flash.get(t.token) || 0) > now;
-      c.fillStyle = G.hover === n ? '#ffffff' : fl ? 'rgba(85,214,255,.9)' : crit ? BAD : flag ? '#2a0a12' : fresh ? '#0e2a33' : '#14181d'; c.fillRect(n.x, n.y, n.w, n.h);
-      c.strokeStyle = dim ? '#1c1f23' : flag ? BAD : fresh ? HI : '#4a2a16'; c.lineWidth = 1; c.strokeRect(n.x + .5, n.y + .5, n.w - 1, n.h - 1);
-      c.fillStyle = G.hover === n || fl ? '#0b0e12' : crit ? '#2a0410' : flag ? '#ff7a8e' : dim ? '#5a4a40' : fresh ? '#ffffff' : '#d8c8bc';
+      const t = S.byToken.get(n.t.token) || n.t, vdN = vOf(t), crit = vdN === 'danger' && t.threat.score >= 75, flag = vdN === 'danger', elig = vdN === 'elig', fresh = tnow - Date.parse(t.created) < 90000, p = padOf.get(t.pad), dim = p && !p.active, fl = (G.flash.get(t.token) || 0) > now;
+      c.fillStyle = G.hover === n ? '#ffffff' : fl ? 'rgba(85,214,255,.9)' : crit ? BAD : flag ? '#2a0a12' : elig ? '#0b2a1e' : fresh ? '#0e2a33' : '#14181d'; c.fillRect(n.x, n.y, n.w, n.h);
+      c.strokeStyle = dim ? '#1c1f23' : flag ? BAD : elig ? '#3ddc97' : fresh ? HI : '#4a2a16'; c.lineWidth = 1; c.strokeRect(n.x + .5, n.y + .5, n.w - 1, n.h - 1);
+      c.fillStyle = G.hover === n || fl ? '#0b0e12' : crit ? '#2a0410' : flag ? '#ff7a8e' : elig ? '#7ff0bd' : dim ? '#5a4a40' : fresh ? '#ffffff' : '#d8c8bc';
       c.fillText(String(t.sym || '?').slice(0, Math.max(3, Math.floor((n.w - 8) / 6.1))), n.x + 4, n.y + n.h / 2 + .5);
       G.hit.push(n);
     }
@@ -816,7 +835,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     const b = G.cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
     const n = (G.hit || []).concat(G.radarHit || []).find((o) => mx >= o.x && mx <= o.x + o.w && my >= o.y && my <= o.y + o.h);
     G.hover = n || null; const tip = $('#tip');
-    if (n) { const t = S.byToken.get(n.t.token) || n.t; tip.innerHTML = `<b class="or">${esc(t.sym)}</b> · ${esc(t.padName)}<br>mcap ${usd(t.mcUsd)} · liq ${usd(t.liqUsd)}<br>${t.threat ? 'threat ' + t.threat.score + ' ' + t.threat.level.toLowerCase() : 'scan pending'} · ${ago(t.created)} ago`; tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 270, e.clientX + 14) + 'px'; tip.style.top = e.clientY + 14 + 'px'; }
+    if (n) { const t = S.byToken.get(n.t.token) || n.t; tip.innerHTML = `<b class="or">${esc(t.sym)}</b> ${vBadge(t)} · ${esc(t.padName)}<br>mcap ${usd(t.mcUsd)} · liq ${usd(t.liqUsd)}<br>${t.threat ? 'threat ' + t.threat.score + ' ' + t.threat.level.toLowerCase() : 'scan pending'} · ${ago(t.created)} ago`; tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 270, e.clientX + 14) + 'px'; tip.style.top = e.clientY + 14 + 'px'; }
     else tip.style.display = 'none';
     G.cv.style.cursor = n ? 'pointer' : 'crosshair';
     if (reduce) graphDraw(performance.now());
@@ -913,7 +932,8 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     let g; try { g = await getJSON('/api/genesis/' + ca); } catch (e) { return openModal(`<h2 id="mTitle">Couldn't scan that token</h2><p>${esc(e.message)}. Check the address is an Elysium token, then try again.</p>`); }
     const t = g.threat, m = t.metrics || {}, L = g.launch || {}, mk = g.market || {};
     const st = m.swapTest;
-    openModal(`<h2 id="mTitle"><b>${esc(t.symbol || short(ca))}</b> ${esc(t.name || '')}</h2>
+    const vt = { threat: { score: t.score, signals: (t.signals || []).map((x) => x.label || x) }, liqUsd: mk.liqUsd };
+    openModal(`<h2 id="mTitle"><b>${esc(t.symbol || short(ca))}</b> ${esc(t.name || '')} ${vBadge(vt)}</h2>
       <div class="addr">${esc(ca)} · <a href="${esc(g.explorer)}" target="_blank" rel="noopener">explorer</a>${g.launchpadUrl ? ` · <a href="${esc(g.launchpadUrl)}" target="_blank" rel="noopener">${esc(t.launchpadName)}</a>` : ''}</div>
       <div class="kv num">
         <div>Launchpad<strong>${esc(t.launchpadName || 'Unknown')}</strong></div>

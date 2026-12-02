@@ -50,6 +50,7 @@ const SITE = () => ({
   DEV_BIO: env("DEV_BIO", "Building autonomous on-chain intelligence for Elysium."),
   SITE_URL: env("SITE_URL").replace(/\/$/, ""),
   API_BASE_URL: env("API_BASE_URL", env("SITE_URL")).replace(/\/$/, ""),
+  ELIG_MAX_SCORE: +env("ELIG_MAX_SCORE", 24), ELIG_MIN_LIQ_USD: +env("ELIG_MIN_LIQ_USD", 3000), DANGER_MIN_SCORE: +env("DANGER_MIN_SCORE", 50),
 });
 const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(String(a || ""));
 
@@ -159,9 +160,20 @@ async function pollStats() {
 const publicStats = () => { const s = scanner.status(); return { block: stats.block, gasGwei: stats.gasGwei, tps: stats.tps ? Math.round(stats.tps) : null, bps: stats.bps ? +stats.bps.toFixed(1) : null, hypeUsd: s.hypeUsd, swapsPerMin: swapTimes.length, updatedAt: stats.updatedAt, scanner: { cursor: s.cursor, lag: s.lag, pools: s.pools, tokens: s.tokens, backfilling: s.backfilling, lastError: s.lastError } }; };
 
 // ---------------------------------------------------------------- read models
+// verdict: "elig" = scanned clean enough to look at (low score, real liquidity, sells work); "danger" = high score or sells blocked
+const VERDICT = { eligMax: +env("ELIG_MAX_SCORE", 24), eligLiq: +env("ELIG_MIN_LIQ_USD", 3000), danger: +env("DANGER_MIN_SCORE", 50) };
+function verdictOf(card) {
+  const th = card.threat; if (!th) return null;
+  const blocked = (th.signals || []).includes("SELL BLOCKED");
+  if (blocked || th.score >= VERDICT.danger) return "danger";
+  if (th.score <= VERDICT.eligMax && (card.liqUsd || 0) >= VERDICT.eligLiq) return "elig";
+  return null;
+}
 function tokenCard(t) {
   const r = threat.cached(t.id);
-  return { ...scanner.tokenRecord(t), graduated: !!t.migrated, threat: r ? summary(r) : null };
+  const card = { ...scanner.tokenRecord(t), graduated: !!t.migrated, threat: r ? summary(r) : null };
+  card.verdict = verdictOf(card);
+  return card;
 }
 const recentTokens = (n = 60, pad) => scanner.tokens().filter((t) => (t.genesis || t.pad !== "dex") && (!pad || pad === "all" || t.pad === pad)).sort((a, b) => b.seq - a.seq).slice(0, n).map(tokenCard);
 function topTokens(n = 30, by = "vol24hUsd") { return scanner.tokens().map(tokenCard).filter((t) => !scanner.isQuote(t.token)).sort((a, b) => (b[by] || 0) - (a[by] || 0)).slice(0, n); }
