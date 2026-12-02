@@ -1,0 +1,9 @@
+{
+  "name": "hexwatch",
+  "version": "1.0.0",
+  "description": "HEXWATCH · ELYSIUM: live AI observatory for Elysium (Kinetiq's Hyperliquid L2, chain 99901): every launchpad, on-chain market data, threat signals, genesis certificates, AI agent.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": "20.x" },
+  "license": "MIT"
+}

@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--HEXWATCH_META-->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" sizes="64x64">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:opsz,wght@9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<script>/*HEXWATCH_BOOT*/</script>
+<style>
+/* Sci-fi control deck: gunmetal field, chamfered panels with orange neon edges and inner glow, cyan for new/buy, red-magenta for danger. */
+:root{
+  --bg:#0b0e12; --panel:#12161b; --cell:#1a1f25; --line:#3a2414; --line-2:#5a3418;
+  --ink:#f2ece8; --dim:#b8a89c; --faint:#8a7a70; --or:#ff6a1a; --or-ink:#1a0a02; --hi:#55d6ff; --glow:#ff7a2a; --bad:#ff2e4d; --ok:#3ddc97;
+  --mono:"DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; --sans:"DM Sans", system-ui, sans-serif;
+  --cut:12px;
+}
+*{box-sizing:border-box}
+html{background:radial-gradient(1100px 520px at 55% -8%,rgba(255,106,26,.13),transparent 60%),radial-gradient(900px 600px at 100% 100%,rgba(255,106,26,.06),transparent 60%),repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0 2px,transparent 2px 7px),var(--bg);background-attachment:fixed;color:var(--ink);font:12.5px/1.45 var(--mono);-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100vh}
+a{color:var(--or);text-decoration:none} a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--or);outline-offset:1px}
+.num{font-variant-numeric:tabular-nums}
+.dim{color:var(--dim)} .or{color:var(--or)} .bad{color:var(--bad)}
+/* top bar */
+.bar{display:flex;align-items:center;gap:18px;padding:8px 14px;border-bottom:1px solid rgba(255,106,26,.45);box-shadow:0 1px 14px rgba(255,106,26,.12);flex-wrap:wrap;position:sticky;top:0;background:var(--bg);z-index:20}
+.bar .k{color:var(--faint)} .bar b{font-weight:700}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.04em}
+.logo svg{width:22px;height:22px;flex:none;filter:drop-shadow(0 0 4px var(--glow))}
+.logo span{color:var(--dim);font-weight:500}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--faint);margin-right:5px}
+.dot.on{background:var(--or);box-shadow:0 0 10px var(--glow)}
+.bar nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.b{background:linear-gradient(180deg,#1d2228,#12161b);border:1px solid rgba(255,106,26,.55);padding:4px 11px;cursor:pointer;color:var(--ink);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 8px rgba(255,106,26,.15)}
+.b:hover{border-color:var(--or);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 12px rgba(255,106,26,.45)}
+.b.fill{background:linear-gradient(180deg,#ff8a3d,#ff6a1a 55%,#e2520a);border-color:#ffb27f;color:var(--or-ink);font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 14px rgba(255,106,26,.6)}
+.b.fill:hover{color:var(--or-ink);filter:brightness(1.12)}
+.b.pass-on{border-color:var(--or);color:var(--or)}
+/* ticker */
+.tape{overflow:hidden;border-bottom:1px solid var(--line);white-space:nowrap;background:rgba(20,14,10,.85);position:sticky;top:37px;z-index:19}
+.tape div{display:inline-block;padding:4px 0;animation:run 60s linear infinite}
+.tape span{margin-right:26px}.tape .buy{color:var(--hi)}.tape .sell{color:var(--bad)}.tape .k{color:var(--faint)}
+@keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.pad.tick .ph{animation:hdr .7s ease-out}
+@keyframes hdr{from{background:rgba(255,106,26,.75);box-shadow:0 0 16px var(--glow)}}
+.swaps{list-style:none;margin:0;padding:0;max-height:250px;overflow:hidden;font-size:12px}
+.swaps li{display:grid;grid-template-columns:58px 38px minmax(0,1fr) 72px;gap:6px;white-space:nowrap}
+.swaps li.in{animation:flash .9s ease-out}
+.swaps .buy{color:var(--hi)}.swaps .sell{color:var(--bad)}
+.swaps li span:nth-child(3){overflow:hidden;text-overflow:ellipsis}
+.cv{background-image:radial-gradient(rgba(255,106,26,.12) 1px,transparent 1px);background-size:14px 14px}
+/* deck */
+.deck{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(0,1.15fr);gap:12px;padding:12px 14px}
+.col{display:grid;gap:12px;align-content:start;min-width:0}
+.p{position:relative;isolation:isolate;min-width:0;padding:1px;background:linear-gradient(160deg,rgba(255,122,42,.95),rgba(255,106,26,.35) 35%,rgba(255,106,26,.18) 65%,rgba(255,122,42,.8));
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+.p::before{content:"";position:absolute;inset:1px;z-index:-1;clip-path:inherit;background:linear-gradient(165deg,rgba(255,255,255,.06),transparent 28%),linear-gradient(180deg,#161b21,#0f1317);box-shadow:inset 0 0 22px rgba(255,106,26,.12)}
+.p::after{content:"";position:absolute;top:0;left:calc(var(--cut) + 6px);width:34%;height:2px;background:var(--or);box-shadow:0 0 10px 1px var(--glow);pointer-events:none}
+.ph{background:linear-gradient(90deg,rgba(255,106,26,.24),rgba(255,106,26,.05) 70%,transparent);border-bottom:1px solid rgba(255,106,26,.35);color:#ffd9c2;display:flex;justify-content:space-between;align-items:center;padding:5px 9px 5px 22px;font-weight:700;gap:8px;position:relative;letter-spacing:.02em}
+.ph::before{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--or);box-shadow:0 0 6px 1px var(--glow)}
+.ph small{color:var(--or);opacity:.9}
+.ph small{font-weight:500}
+.pb{padding:8px 9px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.kv span:nth-child(odd){color:var(--dim)}
+.big{text-shadow:0 0 18px rgba(255,106,26,.35);font:800 40px/1 var(--sans);letter-spacing:-.03em;margin:4px 0 2px}
+.ticks{height:12px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px);opacity:.8;margin:6px 0}
+.ticks.half{background:linear-gradient(90deg,transparent var(--w,50%),var(--bg) var(--w,50%)),repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px)}
+select,.inp{width:100%;background:#0d1014;border:1px solid rgba(255,106,26,.4);padding:6px 8px;border-radius:2px;box-shadow:inset 0 0 10px rgba(0,0,0,.6)}
+.inp:focus,select:focus{border-color:var(--or);box-shadow:inset 0 0 10px rgba(0,0,0,.6),0 0 10px rgba(255,106,26,.35)}
+.inp::placeholder{color:var(--faint)}
+.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+/* left: arrivals */
+.arr{list-style:none;margin:0;padding:0}
+.arr li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:4px 0;border-top:1px dashed var(--line);cursor:pointer;align-items:baseline}
+.arr li:first-child{border-top:0}
+.arr li:hover .s{color:var(--or)}
+.arr .s{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arr .t{color:var(--faint)}
+.arr li.fresh{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:rgba(255,106,26,.35)}to{background:transparent}}
+/* chat */
+.chat{display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto;margin-bottom:6px}
+.msg{white-space:pre-wrap;padding:5px 7px;background:var(--cell);border-left:2px solid var(--line-2)}
+.msg.me{border-left-color:var(--or);color:var(--ink)}
+.msg.ai b{color:var(--or)}
+.sugg{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.sugg button{background:transparent;border:1px solid var(--line);color:var(--dim);padding:2px 6px;cursor:pointer;font-size:11.5px}
+.sugg button:hover{color:var(--or);border-color:var(--or)}
+.mode{color:var(--faint);font-size:11px;margin-top:6px}
+/* graph */
+.graph{position:relative;min-height:640px;display:flex;flex-direction:column}
+.graph .ph{position:relative;z-index:2}
+.cv{position:relative;flex:1;min-height:560px}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.step{border-top:1px solid var(--line);padding:6px 9px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.step b{color:var(--or)} .step .chain span{color:var(--faint);margin-right:8px} .step .chain span.on{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.tip{position:fixed;z-index:40;pointer-events:none;background:var(--bg);border:1px solid var(--or);color:var(--ink);padding:6px 8px;max-width:260px;display:none}
+/* launchpad cards */
+.pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:start}
+.pad{cursor:pointer}
+.pad .ph{font-size:12px}
+.pad.idle .ph{background:transparent;color:var(--dim)}.pad.idle .ph::before{background:#5a3418;box-shadow:none}.pad.idle{opacity:.82}
+.pad.unl .ph{background:linear-gradient(90deg,rgba(85,214,255,.25),transparent 70%);color:#d6f6ff}.pad.unl .ph::before{background:var(--hi);box-shadow:0 0 6px var(--hi)}
+.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:8px}
+.cells span{background:var(--cell);padding:2px 4px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
+.cells span.hot{color:var(--bad)} .cells span.new{color:var(--hi);box-shadow:inset 0 0 0 1px var(--line-2)}
+.spark{display:flex;gap:1px;align-items:flex-end;height:22px;margin-top:8px}
+.spark i{flex:1;background:var(--line-2);min-height:1px}
+.spark i.on{background:var(--or)}
+.foot{display:flex;justify-content:space-between;color:var(--faint);font-size:11px;margin-top:6px;gap:6px}
+/* bottom */
+.bottom .p{overflow:hidden}
+#radar td:last-child{max-width:0;width:40%;overflow:hidden;text-overflow:ellipsis}
+.bottom{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:0 14px 12px}
+.log{list-style:none;margin:0;padding:0;max-height:250px;overflow:auto;font-size:12px}
+.log li{display:grid;grid-template-columns:62px 56px minmax(0,1fr);gap:8px;padding:1px 0;white-space:nowrap}
+.log li span:last-child{overflow:hidden;text-overflow:ellipsis}
+.log .tg{color:var(--dim)} .log .k-launch .tg{color:var(--ink)} .log .k-whale .tg{color:var(--or)} .log .k-threat .tg{color:var(--bad)} .log .k-migrate .tg{color:var(--ok)}
+.prompt{color:var(--dim);margin-top:6px}.prompt::after{content:"_";animation:blink 1s steps(1) infinite;color:var(--or)}
+@keyframes blink{50%{opacity:0}}
+table{width:100%;border-collapse:collapse}
+th{color:var(--faint);font-weight:400;text-align:left;padding:3px 5px;border-bottom:1px solid var(--line)}
+td{padding:3px 5px;border-bottom:1px dashed var(--line);white-space:nowrap}
+th.r,td.r{text-align:right}
+tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
+.meter{display:inline-flex;gap:1px;vertical-align:middle}
+.meter i{width:5px;height:9px;background:var(--line-2)} .meter i.on{background:var(--or)} .meter.hot i.on{background:var(--bad)}
+.counter{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.counter .big{font-size:46px}
+.hist{display:flex;gap:2px;align-items:flex-end;justify-content:flex-end;height:64px;margin:10px 0 8px}
+.hist i{flex:1;max-width:9px;background:var(--ink);opacity:.85;min-height:1px}
+.hist i:last-child{background:var(--or);opacity:1;box-shadow:0 0 8px var(--glow)}
+.stats4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid var(--line);padding-top:6px}
+.stats4 span{display:block;color:var(--faint);font-size:11px}
+.stats4 b{font-size:14px}
+.mk{padding:0 14px 12px}
+.tabs{display:flex;gap:0}
+.tabs button{background:transparent;border:0;border-left:1px solid rgba(255,106,26,.3);padding:0 8px;cursor:pointer;color:var(--dim);font-weight:500}
+.tabs button[aria-selected=true]{font-weight:800;color:var(--or);text-shadow:0 0 8px var(--glow)}
+.tscroll{overflow-x:auto}
+.up{color:var(--ok)} .down{color:var(--bad)}
+.pill{display:inline-block;min-width:30px;text-align:center;padding:0 4px;border:1px solid currentColor;font-weight:700}
+.lv-LOW{color:var(--ok)} .lv-ELEVATED{color:var(--ink)} .lv-HIGH{color:var(--bad)} .lv-CRITICAL{background:var(--bad);color:#2a0410;border-color:var(--bad)} .lv-none{color:var(--faint);border-style:dashed}
+.chip{color:var(--dim)} .chip.unl{color:var(--ink);text-decoration:underline dotted}
+.empty{color:var(--faint);padding:6px 0}
+.ca{padding:8px 9px;color:var(--dim)} .ca code{color:var(--ink);word-break:break-all}
+.status{display:flex;gap:18px;padding:6px 14px 14px;color:var(--faint);font-size:11px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.status i{display:inline-block;width:7px;height:7px;background:var(--or);margin-right:5px}
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,6,8,.8);display:none;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto}
+.modal.open{display:flex}
+.sheet{background:linear-gradient(180deg,#161b21,#0f1317);border:1px solid var(--or);max-width:980px;width:100%;position:relative;box-shadow:0 0 30px rgba(255,106,26,.35),inset 0 0 30px rgba(255,106,26,.08);clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.sheet .mh{background:linear-gradient(90deg,rgba(255,106,26,.85),rgba(255,106,26,.3));color:var(--or-ink);padding:4px 10px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.sheet .x{background:transparent;border:0;color:var(--or-ink);cursor:pointer;font-weight:800;font-size:15px;padding:0 4px}
+#mBody{padding:14px 16px 18px}
+.sheet h2{font:800 26px/1.15 var(--mono);margin:0 0 4px;letter-spacing:-.02em;word-break:break-word}
+.sheet h2 b{color:var(--or)}
+.sheet h3{font-size:12.5px;color:var(--or);margin:18px 0 6px;font-weight:700}
+.sheet h3::before{content:"> "}
+.sheet .kv{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin:12px 0}
+.sheet .kv div{background:var(--cell);padding:6px 8px;color:var(--dim)}
+.sheet .kv strong{display:block;color:var(--ink);font-size:16px;word-break:break-all}
+.dial{display:flex;gap:16px;align-items:center;border:1px solid rgba(255,106,26,.5);box-shadow:inset 0 0 16px rgba(255,106,26,.1);padding:10px 12px;margin:10px 0}
+.dial .bigs{font:800 54px/1 var(--sans)}
+.sig{list-style:none;padding:0;margin:0}
+.sig li{padding:6px 0;border-top:1px dashed var(--line)}
+.sig li:first-child{border-top:0}
+.sig b{display:inline-block;min-width:40px;color:var(--or)}
+.okl{columns:2 280px;color:var(--dim);padding-left:16px;margin:0}
+.note{color:var(--dim);border:1px dashed var(--line-2);padding:7px 9px;margin-top:10px}
+.addr{color:var(--dim);word-break:break-all}
+.sheet p{max-width:78ch}
+.hp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0}
+.hp-tier{border:1px solid var(--line-2);padding:10px}
+.hp-tier.me{border-color:var(--or)}
+.hp-tier b{color:var(--or)}
+.hp-tier ul{padding-left:16px;margin:6px 0 0;color:var(--dim)}
+.wl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.wl span{border:1px solid var(--line-2);padding:1px 4px 1px 8px}
+.wl button{border:0;background:none;cursor:pointer;color:var(--dim)}
+.wf{display:flex;gap:6px}.wf input{flex:1}
+.feed{list-style:none;margin:0;padding:0}.feed li{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px;padding:3px 0;border-top:1px dashed var(--line)}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--hi);color:var(--or-ink);padding:6px 12px;z-index:60;font-weight:700;display:none;max-width:92vw}
+.sr{position:absolute;left:-9999px}
+@media (max-width:1280px){.deck{grid-template-columns:240px minmax(0,1fr)}.pads{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}.bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:760px){.deck{grid-template-columns:minmax(0,1fr)}.pads{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bottom{grid-template-columns:minmax(0,1fr)}.tape{top:0;position:relative}.graph{min-height:480px}.cv{min-height:420px}.bar nav{margin-left:0}.okl{columns:1}}
+@media (max-width:460px){.pads{grid-template-columns:minmax(0,1fr)}html{font-size:12px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="logo"><svg viewBox="0 0 200 200" aria-hidden="true"><polygon points="100.00,12.00 176.21,56.00 176.21,144.00 100.00,188.00 23.79,144.00 23.79,56.00" fill="#12161b"></polygon><path d="M100.00,12.00 L132.82,92.73 M176.21,56.00 L122.71,124.79 M176.21,144.00 L89.89,132.06 M100.00,188.00 L67.18,107.27 M23.79,144.00 L77.29,75.21 M23.79,56.00 L110.11,67.94" stroke="#ff6a1a" stroke-width="9.32" stroke-linecap="round" fill="none"></path><polygon points="110.11,67.94 132.82,92.73 122.71,124.79 89.89,132.06 67.18,107.27 77.29,75.21" fill="#0b0e12" stroke="#ff6a1a" stroke-width="5.76" stroke-linejoin="round"></polygon><circle cx="100" cy="100" r="12.84" fill="#55d6ff"></circle><polygon points="100.00,12.00 176.21,56.00 176.21,144.00 100.00,188.00 23.79,144.00 23.79,56.00" fill="none" stroke="#ff6a1a" stroke-width="15.08" stroke-linejoin="round"></polygon></svg><!--BRAND_NAME-->HEXWATCH<!--/BRAND_NAME--> <span>/ <!--BRAND_SUB-->ELYSIUM<!--/BRAND_SUB--></span></div>
+  <span class="num"><span class="dot" id="dot"></span><span id="netState">connecting…</span></span>
+  <span class="num"><span class="k">block</span> <b id="nBlock">–</b></span>
+  <span class="num"><span class="k">blk/s</span> <b id="nBps">–</b></span>
+  <span class="num"><span class="k">hype</span> <b id="nHype">–</b></span>
+  <span class="num"><span class="k">swaps/min</span> <b id="nSpm">–</b></span>
+  <span class="num"><span class="k">tps</span> <b id="nTps">–</b></span>
+  <span class="num"><span class="k">gas</span> <b id="nGas">–</b></span>
+  <span class="num"><span class="k">utc+7</span> <b id="clock">–</b></span>
+  <nav aria-label="Views">
+    <button class="b" data-open="launchpads">launchpads</button>
+    <button class="b" data-open="daily">today</button>
+    <button class="b" data-open="kit">api</button>
+    <button class="b" id="bPass">holder pass</button>
+  </nav>
+</header>
+<div class="tape num" aria-hidden="true"><div id="tape"><span class="k">waiting for trades…</span></div></div>
+
+<main class="deck">
+  <div class="col">
+    <section class="p" aria-labelledby="hScan">
+      <div class="ph"><span id="hScan">scanner</span><small id="scanState">live</small></div>
+      <div class="pb">
+        <div class="dim">launches seen</div>
+        <div class="big num" id="cLaunch">00</div>
+        <div class="ticks half" id="ticks"></div>
+        <div class="kv num">
+          <span>volume 24h</span><span id="cVol">–</span>
+          <span>pads active</span><span id="cPads">–</span>
+          <span>pools</span><span id="cPools">–</span>
+          <span>lag</span><span id="cLag">–</span>
+        </div>
+        <div class="row"><label class="sr" for="padFilter">Focus a launchpad</label><select id="padFilter"><option value="all">all launchpads</option></select></div>
+      </div>
+    </section>
+    <section class="p" aria-labelledby="hCheck">
+      <div class="ph"><span id="hCheck">check</span><small>token or tx</small></div>
+      <form class="pb" id="scanForm" role="search">
+        <label class="sr" for="scanIn">Token address or transaction hash</label>
+        <input class="inp" id="scanIn" placeholder="0x… paste address or tx hash" spellcheck="false" autocomplete="off">
+        <div class="row"><button class="b fill">scan</button></div>
+      </form>
+    </section>
+    <section class="p" aria-labelledby="hAsk">
+      <div class="ph"><span id="hAsk">ask</span><small>agent</small></div>
+      <div class="pb">
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <form id="askForm"><label class="sr" for="askIn">Question</label><input class="inp" id="askIn" placeholder="ask about a $ticker or launchpad" autocomplete="off"></form>
+        <div class="sugg" id="sugg"><button>What launched in the last 5 minutes?</button><button>Which launchpad is busiest?</button><button>Show the riskiest new token</button><button>Top tokens by volume</button><button>What is HYPE trading at?</button></div>
+        <div class="mode" id="askMode"></div>
+      </div>
+    </section>
+    <section class="p" aria-labelledby="hArrL">
+      <div class="ph"><span id="hArrL">arrivals</span><small id="arrCount"></small></div>
+      <div class="pb"><ul class="arr" id="arrivals"><li class="empty">reading the chain…</li></ul></div>
+    </section>
+    <section class="p" id="caStrip" hidden></section>
+  </div>
+
+  <section class="p graph" id="river" aria-labelledby="hArr">
+    <div class="ph"><span id="hArr">launch graph · launchpad → token</span><small id="graphNote">hover a node · click to open</small></div>
+    <div class="cv"><canvas id="riverCv" role="img" aria-label="Wiring graph: each launchpad on the left is wired to the tokens it launched. Orange wires are new or flagged tokens."></canvas></div>
+    <div class="step num"><span><b id="stepNo">STEP 01</b> · <span id="stepName">READ BLOCK</span></span><span class="chain" id="stepChain"></span></div>
+  </section>
+
+  <section class="pads" id="padGrid" aria-labelledby="hPads"><h2 class="sr" id="hPads">Launchpads</h2></section>
+</main>
+
+<section class="bottom">
+  <section class="p" aria-labelledby="hLog">
+    <div class="ph"><span id="hLog">&gt;_ feed.log</span><small>live</small></div>
+    <div class="pb"><ul class="log num" id="feed"></ul><div class="prompt">hexwatch@elysium:~$ tail -f events</div></div>
+  </section>
+  <section class="p" aria-labelledby="hSw">
+    <div class="ph"><span id="hSw">swap tape</span><small id="swNote">every swap</small></div>
+    <div class="pb"><ul class="swaps num" id="swaps"><li class="empty">waiting for trades…</li></ul></div>
+  </section>
+  <section class="p" aria-labelledby="hRadar">
+    <div class="ph"><span id="hRadar">threat radar</span><small id="radarNote">score · signals</small></div>
+    <div class="pb"><table class="num"><thead><tr><th>score</th><th>token</th><th>pad</th><th>signals</th></tr></thead><tbody id="radar"></tbody></table></div>
+  </section>
+  <section class="p" aria-labelledby="hMk2">
+    <div class="ph"><span id="hMk2">market · live</span><small id="mkWin">on-chain</small></div>
+    <div class="pb">
+      <div class="counter num"><div><div class="dim">flagged / scanned</div><div class="big" id="flagCount">0 / 0</div></div><div style="text-align:right"><div class="dim">launches 1h</div><div class="big" style="font-size:30px" id="l1h">0</div></div></div>
+      <div class="hist" id="hist" aria-label="Volume per sample, newest in orange"></div>
+      <div class="stats4 num"><div><span>vol 5m</span><b id="sV5">–</b></div><div><span>liquidity</span><b id="sLiq">–</b></div><div><span>swaps</span><b id="sSw">–</b></div><div><span>hype</span><b id="sHype">–</b></div></div>
+    </div>
+  </section>
+</section>
+
+<section class="mk">
+  <section class="p" aria-labelledby="hMk">
+    <div class="ph"><span id="hMk">markets</span><div class="tabs" role="tablist" id="mkTabs"><button role="tab" aria-selected="true" data-by="vol24hUsd">volume</button><button role="tab" aria-selected="false" data-by="vol5mUsd">5 min</button><button role="tab" aria-selected="false" data-by="mcUsd">mcap</button></div></div>
+    <div class="pb tscroll"><table class="num"><thead><tr><th>token</th><th>launchpad</th><th class="r">price</th><th class="r">mcap</th><th class="r">liquidity</th><th class="r">volume</th><th class="r">24h</th><th class="r">risk</th></tr></thead><tbody id="mkBody"></tbody></table></div>
+  </section>
+</section>
+
+<div class="status"><span><i></i>elysium 99901 · hyperliquid L2 by kinetiq</span><span>source: rpc only · v4 PoolManagers ×6 · V3 factories ×13</span><span>observation, not advice · a low score does not mean safe</span></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sheet"><div class="mh"><span id="mHead">hexwatch</span><button class="x" id="mClose" aria-label="Close">×</button></div><div id="mBody"></div></div></div>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+  const ENV = window.HEXWATCH_ENV || {};
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const short = (a) => a ? a.slice(0, 6) + '…' + a.slice(-4) : '?';
+  const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a || '');
+  const isTx = (a) => /^0x[0-9a-fA-F]{64}$/.test(a || '');
+  const usd = (x) => x == null ? '–' : x >= 1e9 ? '$' + (x / 1e9).toFixed(2) + 'B' : x >= 1e6 ? '$' + (x / 1e6).toFixed(2) + 'M' : x >= 1e4 ? '$' + (x / 1e3).toFixed(1) + 'K' : x >= 1 ? '$' + Math.round(x).toLocaleString('en-US') : x > 0 ? '$' + x.toFixed(2) : '$0';
+  const price = (x) => { if (x == null) return '–'; if (x >= 1) return '$' + x.toFixed(x >= 100 ? 0 : 2); const s = x.toExponential(2).split('e-'); const z = +s[1] - 1; return z >= 4 ? `$0.0<sub>${z}</sub>${s[0].replace('.', '').slice(0, 3)}` : '$' + x.toPrecision(3); };
+  const pl = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+  const fmt = (n) => n == null ? '–' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : (+n).toLocaleString('en-US', {maximumFractionDigits: 2});
+  const ago = (t) => { const s = Math.max(1, Math.round((Date.now() - Date.parse(t)) / 1000)); return s < 60 ? s + 's' : s < 3600 ? Math.round(s / 60) + 'm' : s < 86400 ? Math.round(s / 3600) + 'h' : Math.round(s / 86400) + 'd'; };
+  const hhmmss = (t) => new Date(Date.parse(t) + 7 * 3600e3).toISOString().slice(11, 19);
+  const getJSON = async (u, opt) => { const r = await fetch(u, opt); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), j); return j; };
+  const copy = (text, msg) => { try { navigator.clipboard.writeText(text).then(() => toast(msg), () => toast('Copy blocked here. Select and copy: ' + text)); } catch (_) { toast('Copy blocked here. Select and copy: ' + text); } };
+  const setHash = (h) => { try { history.replaceState(null, '', h); } catch (_) {} };
+  const toast = (m) => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 4200); };
+  const EXP = (ENV.EXPLORER_URL || 'https://elysium.kinetiq.xyz/explorer').replace(/\/$/, '');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const OR = '#ff6a1a', HI = '#55d6ff', BAD = '#ff2e4d';
+  const padColor = (k) => (String(k).startsWith('hook:') ? '#f2ece8' : OR);
+  const S = { tokens: [], top: [], pads: [], feed: [], market: null, stats: null, byToken: new Map(), padFilter: 'all', mkBy: 'vol24hUsd', hist: [], swaps: [] };
+
+  // ---------- top bar + scanner card ----------
+  function renderStats(s) {
+    if (!s) return; S.stats = s;
+    $('#nBlock').textContent = s.block ? s.block.toLocaleString('en-US') : '–';
+    $('#nBps').textContent = s.bps || '–';
+    $('#nHype').textContent = s.hypeUsd ? '$' + s.hypeUsd.toFixed(2) : '–';
+    $('#sHype').textContent = s.hypeUsd ? '$' + s.hypeUsd.toFixed(2) : '–';
+    $('#nSpm').textContent = s.swapsPerMin != null ? s.swapsPerMin : '–'; $('#nTps').textContent = s.tps != null ? s.tps : '–'; $('#nGas').textContent = s.gasGwei != null ? (+s.gasGwei).toPrecision(2) + ' gwei' : '–';
+    const sc = s.scanner || {}, on = !!s.block;
+    $('#dot').classList.toggle('on', on && !sc.lastError);
+    $('#netState').textContent = !on ? 'connecting…' : sc.backfilling ? 'catching up' : sc.lastError ? 'live · rpc errors' : 'live';
+    $('#scanState').textContent = sc.backfilling ? 'backfill' : 'live';
+    $('#cLag').textContent = sc.lag != null ? pl(sc.lag, 'block') : '–';
+    $('#cPools').textContent = fmt(sc.pools);
+  }
+  function renderCounts() {
+    const m = S.market || {};
+    const n = Math.max(S.tokens.length, m.tokens || 0);
+    $('#cLaunch').textContent = String(n).padStart(2, '0');
+    $('#ticks').style.setProperty('--w', Math.min(100, (n % 100)) + '%');
+    $('#cVol').textContent = usd(m.volume24hUsd || 0);
+    $('#cPads').textContent = S.pads.filter((p) => p.tracked || p.vol24hUsd).length || '–';
+    $('#sV5').textContent = usd(m.volume5mUsd); $('#sLiq').textContent = usd(m.liquidityUsd); $('#sSw').textContent = fmt(m.swaps);
+    $('#l1h').textContent = S.pads.reduce((s, p) => s + (p.launches1h || 0), 0);
+    const scanned = S.tokens.filter((t) => t.threat), flagged = scanned.filter((t) => t.threat.score >= 50);
+    $('#flagCount').textContent = `${flagged.length} / ${scanned.length}`;
+  }
+  function pushHist() {
+    const m = S.market; if (!m) return;
+    S.hist.push(m.volume5mUsd || 0); if (S.hist.length > 48) S.hist.shift();
+    const max = Math.max(1, ...S.hist);
+    $('#hist').innerHTML = S.hist.map((v) => `<i style="height:${Math.max(2, v / max * 100)}%" title="${usd(v)} in 5 min"></i>`).join('');
+  }
+  function renderCA() {
+    const el = $('#caStrip'); if (!ENV.PROJECT_NAME) return; el.hidden = false;
+    const ca = isAddr(ENV.TOKEN_CA) ? ENV.TOKEN_CA : null;
+    el.innerHTML = `<div class="ph"><span>${esc(ENV.TOKEN_TICKER || 'token')}</span><small>${ca ? 'official' : 'pre-launch'}</small></div><div class="ca">` + (ca ? `<code>${esc(ca)}</code><div class="row"><button class="b" id="caCopy">copy</button>${ENV.LAUNCHPAD_URL ? `<a class="b" href="${esc(ENV.LAUNCHPAD_URL)}" target="_blank" rel="noopener">trade on ${esc(ENV.LAUNCHPAD_NAME || 'launchpad')}</a>` : ''}</div>` : `Not launched yet. Any contract address circulating now is not ours.`) + `</div>`;
+    const c = $('#caCopy'); if (c) c.onclick = () => copy(ca, 'Contract address copied');
+  }
+
+  // ---------- arrivals (left) ----------
+  const pill = (t) => t ? `<span class="pill lv-${t.level}" title="${esc((t.signals || []).join(', '))}">${t.score}</span>` : `<span class="pill lv-none" title="scan pending">··</span>`;
+  const padChip = (t) => `<span class="chip ${t.labelled === false ? 'unl' : ''}">${esc(t.padName || t.pad)}</span>`;
+  function renderArrivals(freshId) {
+    const list = S.tokens.filter((t) => S.padFilter === 'all' || t.pad === S.padFilter).slice(0, 12);
+    $('#arrCount').textContent = S.padFilter === 'all' ? 'newest' : (S.pads.find((p) => p.id === S.padFilter) || {}).name || '';
+    $('#arrivals').innerHTML = list.length ? list.map((t) => `<li data-ca="${t.token}" class="${t.token === freshId ? 'fresh' : ''}" tabindex="0"><span class="t num">${ago(t.created)}</span><span class="s">${esc(t.sym)} <span class="chip">${esc(t.padName)}</span></span>${pill(t.threat)}</li>`).join('') : `<li class="empty">no launches from this launchpad yet</li>`;
+    graphLayout();
+  }
+  function renderPadFilter() {
+    const sel = $('#padFilter'), cur = sel.value, pads = S.pads.filter((p) => p.tracked > 0);
+    sel.innerHTML = '<option value="all">all launchpads</option>' + pads.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${p.tracked})</option>`).join('');
+    sel.value = pads.some((p) => p.id === cur) ? cur : 'all';
+  }
+
+  // ---------- launchpad cards (right grid) ----------
+  function renderPads() {
+    const pads = [...S.pads.filter((p) => p.tracked || p.vol24hUsd), ...S.pads.filter((p) => !p.tracked && !p.vol24hUsd && p.id !== 'dex')].slice(0, 12);
+    $('#padGrid').innerHTML = '<h2 class="sr" id="hPads">Launchpads</h2>' + (pads.length ? pads.map((p) => {
+      const toks = S.tokens.filter((t) => t.pad === p.id).slice(0, 9);
+      const live = p.launches5m > 0 || p.vol5mUsd > 0;
+      const bars = Array.from({ length: 24 }, (_, i) => { const from = Date.now() - (24 - i) * 150000, to = from + 150000; return S.tokens.filter((t) => t.pad === p.id && Date.parse(t.created) >= from && Date.parse(t.created) < to).length; });
+      const bmax = Math.max(1, ...bars);
+      return `<article class="p pad ${live ? '' : 'idle'} ${p.labelled === false ? 'unl' : ''}" data-pad="${esc(p.id)}" tabindex="0" aria-label="${esc(p.name)} launchpad">
+        <div class="ph"><span>${esc(p.name.toLowerCase())}</span><small>${p.labelled === false ? 'unlabelled' : live ? 'live' : 'idle'}</small></div>
+        <div class="pb"><div class="kv num"><span>launches 1h</span><span>${p.launches1h}</span><span>tracked</span><span>${p.tracked}</span><span>volume</span><span>${usd(p.vol24hUsd)}</span><span>flagged</span><span class="${p.flagged ? 'bad' : ''}">${p.flagged}</span></div>
+        <div class="cells num">${toks.map((t) => `<span class="${t.threat && t.threat.score >= 50 ? 'hot' : Date.now() - Date.parse(t.created) < 120000 ? 'new' : ''}" data-ca="${t.token}" title="${esc(t.sym)} · ${t.threat ? 'score ' + t.threat.score : 'scan pending'}">${esc(t.sym)}</span>`).join('')}${'<span>·</span>'.repeat(Math.max(0, 3 - toks.length))}</div>
+        <div class="spark" title="launches per 2.5 min, last hour">${bars.map((v, i) => `<i class="${i === 23 && v ? 'on' : ''}" style="height:${v ? Math.max(15, v / bmax * 100) : 4}%"></i>`).join('')}</div>
+        <div class="foot"><span>${esc((p.pms && p.pms.length ? 'pm ' + p.pms.join('+') : p.model || '').slice(0, 34))}</span><span>${p.launches5m ? p.launches5m + ' in 5m' : ''}</span></div></div></article>`;
+    }).join('') : '<div class="p"><div class="ph">launchpads</div><div class="pb empty">launchpads appear as soon as their first pool is seen</div></div>');
+  }
+
+  // ---------- bottom: log, radar, markets ----------
+  const TAG = { launch: 'LAUNCH', whale: 'WHALE', migrate: 'MIGRATE', pool: 'POOL', threat: 'FLAG' };
+  const evText = (e) => {
+    const tok = `<a href="#scan=${e.token}">${esc(e.sym || e.symbol || short(e.token))}</a>`;
+    if (e.type === 'launch') return `${tok} on ${esc((e.padName || '').toLowerCase())}${e.devBuy ? ` · dev ${e.devBuy.pct}%` : ''}`;
+    if (e.type === 'whale') return `${e.side} ${usd(e.usd)} ${tok} · ${esc((e.padName || '').toLowerCase())}`;
+    if (e.type === 'migrate') return `${tok} ${esc((e.fromPad || '').toLowerCase())} → ${esc(e.venue)}`;
+    if (e.type === 'pool') return `${tok}/${esc(e.quote || '?')} on ${esc(e.venue)}`;
+    if (e.type === 'threat') return `${e.score} ${tok} · ${esc((e.top || '').toLowerCase())}`;
+    return esc(e.type);
+  };
+  function renderFeed() {
+    const f = S.feed.slice(0, 80);
+    $('#feed').innerHTML = f.length ? f.map((e) => `<li class="k-${e.type}"><span class="dim">${hhmmss(e.t)}</span><span class="tg">${TAG[e.type] || e.type}</span><span>${evText(e)}</span></li>`).join('') : '<li class="empty">waiting for the first event</li>';
+  }
+  const meter = (score) => `<span class="meter ${score >= 50 ? 'hot' : ''}">${Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round(score / 10) ? 'on' : ''}"></i>`).join('')}</span>`;
+  async function renderRadar() {
+    try {
+      const r = await getJSON('/api/radar'); S.radar = r;
+      $('#radarNote').textContent = r.length ? pl(r.length, 'scan') : 'score · signals';
+      $('#radar').innerHTML = r.length ? r.slice(0, 9).map((x) => `<tr data-ca="${x.token}" tabindex="0"><td>${meter(x.score)} <b class="${x.score >= 50 ? 'bad' : ''}">${x.score}</b></td><td><b>${esc(x.symbol || short(x.token))}</b></td><td class="dim">${esc((x.launchpadName || '').toLowerCase())}</td><td class="dim" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc((x.signals || []).join(' · ').toLowerCase() || 'none')}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">no scans yet</td></tr>';
+    } catch (_) {}
+  }
+  function renderMarket() {
+    const rows = [...S.top].sort((a, b) => (b[S.mkBy] || 0) - (a[S.mkBy] || 0)).slice(0, 20);
+    const vk = S.mkBy === 'vol5mUsd' ? 'vol5mUsd' : 'vol24hUsd';
+    $('#mkBody').innerHTML = rows.length ? rows.map((t) => `<tr data-ca="${t.token}" tabindex="0"><td><b>${esc(t.sym)}</b></td><td>${padChip(t)}</td><td class="r">${price(t.priceUsd)}</td><td class="r">${usd(t.mcUsd)}</td><td class="r">${usd(t.liqUsd)}</td><td class="r">${usd(t[vk])}</td><td class="r ${t.chg24 > 0 ? 'up' : t.chg24 < 0 ? 'down' : ''}">${t.chg24 == null ? '–' : (t.chg24 > 0 ? '+' : '') + t.chg24 + '%'}</td><td class="r">${pill(t.threat)}</td></tr>`).join('') : `<tr><td colspan="8" class="empty">markets fill in as swaps arrive</td></tr>`;
+  }
+
+  // ---------- launch graph ----------
+  const G = { cv: $('#riverCv'), pads: [], toks: [], hover: null, born: new Map() };
+  function graphResize() { const r = G.cv.getBoundingClientRect(), d = devicePixelRatio || 1; G.cv.width = Math.max(1, r.width * d); G.cv.height = Math.max(1, r.height * d); G.w = r.width; G.h = r.height; G.d = d; graphLayout(); }
+  function graphLayout() {
+    if (!G.w) return;
+    const w = G.w, h = G.h, compact = w < 400;
+    const pads = S.pads.filter((p) => p.tracked > 0).slice(0, 16);
+    const cols = compact ? 2 : w < 560 ? 3 : w < 760 ? 4 : 5, rowH = 15.5, avail = h > 480 && w >= 360 ? h * 0.64 : h - 44, maxRows = Math.max(6, Math.floor(avail / rowH));
+    const list = S.tokens.slice(0, cols * maxRows), rowsN = Math.max(6, Math.ceil(list.length / cols));
+    const x0 = compact ? 120 : Math.max(150, w * 0.28), colW = (w - x0 - 6) / cols, step = Math.min(19, avail / rowsN), y0 = Math.max(30, h - 12 - rowsN * step);
+    G.toks = list.map((t, i) => { const c = Math.floor(i / rowsN), r = i % rowsN; return { t, x: x0 + c * colW, y: y0 + r * step, w: Math.min(colW - 6, 84), h: Math.min(13, step - 2) }; });
+    G.byTok = new Map(G.toks.map((n) => [n.t.token, n]));
+    const padH = 17, gy0 = list.length ? y0 : 30, gapP = Math.min(28, (h - gy0 - 18) / Math.max(1, pads.length));
+    const top0 = gy0 + 1;
+    G.pads = pads.map((p, i) => ({ id: p.id, name: p.name.toLowerCase(), n: p.tracked, x: 8, y: top0 + i * gapP, w: compact ? 64 : 104, h: padH, unl: p.labelled === false, active: S.padFilter === 'all' || S.padFilter === p.id }));
+    // core zone: the space above the token grid, centred on the whole panel (hidden when there is no room)
+    const zone = y0 - 34;
+    if (zone >= 120 && w >= 320) {
+      const crewH = zone >= 210 ? 46 : 0, top = 44, bottom = 30 + zone - crewH - 6, hx0 = 10, hx1 = w - 10;
+      G.hub = { cx: w / 2, cy: (top + bottom) / 2, top, bottom, x0: hx0, x1: hx1, crewY: crewH ? 30 + zone - crewH + 16 : null };
+      hiveLayout(G.hub);
+    } else G.hub = null;
+  }
+  // the core: a morphing contour orb. Its shape follows the chain: lobes = launchpads active, twist = swap rate,
+  // a launch sharpens it, a high threat score tints it coral. The crew row lights up as each stage works.
+  const CREW = [['scout', 'launch'], ['tracer', 'holders'], ['auditor', 'hooks'], ['judge', 'score'], ['publish', 'feed']];
+  G.core = { heat: 0, status: 'idle', statusAt: 0 };
+  G.agentPing = {};
+  function dispatch(agent, hot) {
+    const now = performance.now();
+    G.agentPing[agent] = now + 1600;
+    if (agent === 'scout') G.core.status = 'acquiring';
+        if (agent === 'auditor') G.core.status = 'auditing';
+    if (agent === 'judge') { G.core.status = hot ? 'flagging' : 'judging'; if (hot) G.core.heat = 1; setTimeout(() => { G.agentPing.publish = performance.now() + 1200; }, 500); }
+    G.core.statusAt = now;
+  }
+  function coreStats() {
+    const pads = S.pads.filter((p) => p.tracked || p.vol24hUsd).length, l1h = S.pads.reduce((a, p) => a + (p.launches1h || 0), 0);
+    return { spm: S.stats && S.stats.swapsPerMin != null ? S.stats.swapsPerMin : 0, l1h, pads, pts: S.tokens.length, bps: S.stats && S.stats.bps };
+  }
+  // the core: a hex hive. One cell per token, newest in the middle spiralling outward by age; spare cells are the
+  // empty comb. Colour = state: new (pulsing ice), swapped just now (flash), high risk (coral rim), critical (coral).
+  function hiveLayout(H) {
+    const wd = H.x1 - H.x0, ht = H.bottom - H.top, want = Math.min(S.tokens.length || 60, 220);
+    let r = Math.sqrt((wd * ht * 0.62) / (Math.max(30, want) * 2.598)); r = Math.max(8, Math.min(24, r));
+    const SQ3 = Math.sqrt(3), cells = [], K = Math.ceil(Math.max(wd, ht) / (r * 1.5)) + 2;
+    const add = (q, rr, ring) => { const x = H.cx + r * SQ3 * (q + rr / 2), y = H.cy + r * 1.5 * rr; if (Math.abs(x - H.cx) <= wd / 2 - r * .9 && Math.abs(y - H.cy) <= ht / 2 - r * .9) cells.push({ x, y, ring, a: Math.atan2(y - H.cy, x - H.cx) }); };
+    add(0, 0, 0);
+    const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+    for (let k = 1; k <= K; k++) { let q = -k, rr = k; for (let d = 0; d < 6; d++) for (let i = 0; i < k; i++) { add(q, rr, k); q += dirs[d][0]; rr += dirs[d][1]; } }
+    cells.sort((m, n) => m.ring - n.ring || m.a - n.a);
+    H.r = r; H.cells = cells;
+  }
+  function hexPath(c, x, y, r) { c.beginPath(); for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; k ? c.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r) : c.moveTo(x + Math.cos(an) * r, y + Math.sin(an) * r); } c.closePath(); }
+  const CORE_CELLS = 19; // rings 0–2 are the core; tokens fill from ring 3 outward
+  G.glitch = [];
+  function drawHub(c, now) {
+    const H = G.hub; if (!H || !H.cells) return;
+    const st = coreStats(), K = G.core, tnow = Date.now(), r = H.r, inner = r - 1.6, cx = H.cx, cy = H.cy, TAU = Math.PI * 2, t = reduce ? 0 : now / 1000;
+    if (now - K.statusAt > 2600) K.status = 'idle'; K.heat *= 0.985;
+    const toks = S.tokens; let hot = 0, flagged = 0, fresh = 0, scoreSum = 0, scored = 0;
+    // HUD frame: corner brackets + edge rulers
+    const fx0 = H.x0, fx1 = H.x1, fy0 = H.top - 2, fy1 = H.bottom + 2, bl = 14;
+    c.strokeStyle = 'rgba(255,106,26,.6)'; c.lineWidth = 1.4; c.beginPath();
+    for (const [x, y, dx, dy] of [[fx0, fy0, 1, 1], [fx1, fy0, -1, 1], [fx1, fy1, -1, -1], [fx0, fy1, 1, -1]]) { c.moveTo(x, y + dy * bl); c.lineTo(x, y); c.lineTo(x + dx * bl, y); }
+    c.stroke();
+    c.strokeStyle = 'rgba(255,106,26,.25)'; c.lineWidth = 1; c.beginPath();
+    for (let x = fx0 + 20, k = 0; x < fx1 - 20; x += 12, k++) { const l = k % 5 === 0 ? 5 : 2.5; c.moveTo(x, fy0); c.lineTo(x, fy0 + l); c.moveTo(x, fy1); c.lineTo(x, fy1 - l); }
+    c.stroke();
+    // scan wave: a bright line with a trailing glow
+    const span = fx1 - fx0, waveX = reduce ? -999 : fx0 + ((now / 6) % (span + 500)) - 100;
+    if (waveX > fx0 && waveX < fx1) {
+      const wg = c.createLinearGradient(waveX - 90, 0, waveX, 0); wg.addColorStop(0, 'rgba(255,122,42,0)'); wg.addColorStop(1, 'rgba(255,122,42,.12)');
+      c.fillStyle = wg; c.fillRect(Math.max(fx0, waveX - 90), fy0, Math.min(90, waveX - fx0), fy1 - fy0);
+      c.fillStyle = 'rgba(219,242,249,.55)'; c.fillRect(waveX, fy0, 1.2, fy1 - fy0);
+    }
+    // glitches: a random cell flickers now and then
+    if (!reduce && Math.random() < 0.04) G.glitch.push({ i: CORE_CELLS + Math.floor(Math.random() * Math.max(1, H.cells.length - CORE_CELLS)), until: now + 120 + Math.random() * 160, dx: (Math.random() - .5) * 6 });
+    G.glitch = G.glitch.filter((g) => g.until > now);
+    const glitchOf = new Map(G.glitch.map((g) => [g.i, g]));
+    G.radarHit = []; const active = [];
+    c.font = `500 ${Math.max(8, Math.min(10.5, r * .5))}px "DM Mono", monospace`; c.textAlign = 'center';
+    H.cells.forEach((cell, i) => {
+      if (i < CORE_CELLS) return;
+      const tk = toks[i - CORE_CELLS], wv = Math.exp(-(((cell.x - waveX) / 50) ** 2)), gl = glitchOf.get(i), x = cell.x + (gl ? gl.dx : 0), y = cell.y;
+      if (!tk) { hexPath(c, x, y, inner); c.strokeStyle = gl ? 'rgba(85,214,255,.6)' : `rgba(255,106,26,${.07 + .35 * wv})`; c.lineWidth = 1; c.stroke(); if (wv > .3) { c.fillStyle = `rgba(255,122,42,${.07 * wv})`; c.fill(); } return; }
+      const age = tnow - Date.parse(tk.created), score = tk.threat ? tk.threat.score : null, isNew = age < 90000;
+      const crit = score != null && score >= 75, high = score != null && score >= 50, fl = (G.flash.get(tk.token) || 0) > now;
+      if (score != null) { scoreSum += score; scored++; }
+      if (high) flagged++; if (isNew) fresh++; if (fl) hot++;
+      let fill = '#14181d', stroke = '#4a2a16', ink = '#b8a89c', glow = null;
+      if (score != null && score < 25) { fill = '#171c21'; stroke = '#7a3f1a'; }
+      if (high) { fill = '#2a0a12'; stroke = '#ff2e4d'; ink = '#ff7a8e'; }
+      if (crit) { fill = '#ff2e4d'; stroke = '#ffb3c0'; ink = '#2a0410'; glow = 'rgba(255,46,77,.9)'; }
+      if (isNew) { const p = (Math.sin(now / 220 + i) + 1) / 2; fill = `rgba(85,214,255,${.35 + .4 * p})`; stroke = '#ffffff'; ink = '#0b0e12'; glow = 'rgba(255,122,42,.9)'; }
+      if (fl) { fill = '#d6f6ff'; stroke = '#ffffff'; ink = '#0b0e12'; glow = 'rgba(85,214,255,1)'; }
+      if (gl) { fill = 'rgba(255,106,26,.35)'; }
+      hexPath(c, x, y, inner);
+      if (glow) { c.shadowColor = glow; c.shadowBlur = 12; }
+      c.fillStyle = fill; c.fill(); c.shadowBlur = 0;
+      c.strokeStyle = stroke; c.lineWidth = G.hover && G.hover.t === tk ? 2.2 : 1; c.stroke();
+      // inner ring + risk bar
+      if (r >= 11) { hexPath(c, x, y, inner - 3); c.strokeStyle = 'rgba(255,106,26,.10)'; c.lineWidth = 1; c.stroke(); }
+      if (score != null && r >= 11) { const bw = r * 1.0, bx = x - bw / 2, by = y + r * .52; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(bx, by, bw, 2); c.fillStyle = high ? '#ff2e4d' : score >= 25 ? '#f2ece8' : '#3db787'; c.fillRect(bx, by, bw * score / 100, 2); }
+      if (wv > .2 && !fl && !isNew) { hexPath(c, x, y, inner); c.fillStyle = `rgba(85,214,255,${.2 * wv})`; c.fill(); }
+      if (r >= 15) { c.fillStyle = ink; c.fillText(String(tk.sym || '').slice(0, Math.max(3, Math.floor(r / 3.6))), x, y - (score != null ? 1 : -1)); }
+      if (isNew || fl || crit) active.push({ x, y, col: crit && !isNew && !fl ? '255,82,82' : '147,217,238' });
+      G.radarHit.push({ t: tk, x: cell.x - r * .85, y: cell.y - r * .85, w: r * 1.7, h: r * 1.7, cell, i });
+    });
+    c.textAlign = 'left';
+    // circuit traces: core → active cells, with packets running along them
+    const CR = r * 2.55;
+    active.slice(0, 14).forEach((o, k) => {
+      const an = Math.atan2(o.y - cy, o.x - cx), sx = cx + Math.cos(an) * CR, sy = cy + Math.sin(an) * CR;
+      const ex = (sx + o.x) / 2 + (Math.abs(o.x - cx) > Math.abs(o.y - cy) ? 0 : (o.x - sx) / 2), ey = Math.abs(o.x - cx) > Math.abs(o.y - cy) ? sy : (sy + o.y) / 2;
+      c.strokeStyle = `rgba(${o.col},.35)`; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(o.x, o.y); c.stroke();
+      if (!reduce) { const q = ((now / 900) + k * .17) % 1, d1 = Math.hypot(ex - sx, ey - sy), d2 = Math.hypot(o.x - ex, o.y - ey), dd = q * (d1 + d2);
+        const [px, py] = dd < d1 ? [sx + (ex - sx) * dd / d1, sy + (ey - sy) * dd / d1] : [ex + (o.x - ex) * (dd - d1) / d2, ey + (o.y - ey) * (dd - d1) / d2];
+        c.fillStyle = `rgb(${o.col})`; c.shadowColor = `rgb(${o.col})`; c.shadowBlur = 8; c.fillRect(px - 1.5, py - 1.5, 3, 3); c.shadowBlur = 0; }
+    });
+    // the core
+    const avg = scored ? scoreSum / scored : 0, heat = K.heat > .3;
+    c.save(); c.translate(cx, cy);
+    hexPath(c, 0, 0, CR); c.fillStyle = '#0d1014'; c.shadowColor = heat ? 'rgba(255,46,77,.7)' : 'rgba(255,122,42,.6)'; c.shadowBlur = 18; c.fill(); c.shadowBlur = 0;
+    c.strokeStyle = heat ? '#ff2e4d' : '#ff6a1a'; c.lineWidth = 1.6; c.stroke();
+    c.rotate(t * .5); c.setLineDash([4, 5]); hexPath(c, 0, 0, CR * .82); c.strokeStyle = 'rgba(85,214,255,.55)'; c.lineWidth = 1; c.stroke();
+    c.rotate(-t * 1.1); c.setLineDash([12, 6]); hexPath(c, 0, 0, CR * 1.18); c.strokeStyle = 'rgba(255,106,26,.35)'; c.stroke(); c.setLineDash([]);
+    c.restore();
+    // threat gauge around the core
+    c.lineWidth = 3; c.strokeStyle = 'rgba(90,52,24,.8)'; c.beginPath(); c.arc(cx, cy, CR * 1.32, Math.PI * .75, Math.PI * 2.25); c.stroke();
+    c.strokeStyle = avg >= 50 ? '#ff2e4d' : '#ff6a1a'; c.beginPath(); c.arc(cx, cy, CR * 1.32, Math.PI * .75, Math.PI * .75 + Math.PI * 1.5 * Math.min(1, avg / 100)); c.stroke();
+    c.textAlign = 'center'; c.fillStyle = '#ffffff'; let fs = Math.round(Math.max(11, r * .8)); c.font = `800 ${fs}px "DM Sans", sans-serif`; while (fs > 9 && c.measureText(ENV.BRAND_NAME || 'HEXWATCH').width > CR * 1.55) { fs--; c.font = `800 ${fs}px "DM Sans", sans-serif`; } c.fillText(ENV.BRAND_NAME || 'HEXWATCH', cx, cy - r * .25);
+    c.font = '400 9.5px "DM Mono", monospace'; const room = CR * 1.45, full = `core · ${K.status}`;
+    c.fillStyle = heat ? '#ff2e4d' : '#55d6ff'; c.fillText(c.measureText(full).width <= room ? full : K.status, cx, cy + r * .6);
+    const rk = `risk ${Math.round(avg)}`; if (CR > 34 && c.measureText(rk).width <= room) { c.fillStyle = '#8a7a70'; c.fillText(rk, cx, cy + r * .6 + 12); } c.textAlign = 'left';
+    // hover reticle with coordinates
+    const hv = G.hover && G.radarHit.find((o) => o.t === G.hover.t);
+    if (hv) {
+      const x = hv.cell.x, y = hv.cell.y, rr = r + 5 + Math.sin(now / 150) * 1.5;
+      c.save(); c.translate(x, y); c.rotate(reduce ? 0 : now / 900); c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; c.beginPath();
+      for (let k = 0; k < 3; k++) { const a0 = k * TAU / 3; c.arc(0, 0, rr, a0, a0 + .7); c.moveTo(Math.cos(a0 + TAU / 3) * rr, Math.sin(a0 + TAU / 3) * rr); }
+      c.stroke(); c.restore();
+      c.font = '400 9.5px "DM Mono", monospace'; c.fillStyle = '#d6f6ff';
+      c.fillText(`cell ${String(hv.i).padStart(3, '0')} · ring ${hv.cell.ring}`, x + r + 8, y - 4);
+    }
+    // readouts
+    c.font = '400 10px "DM Mono", monospace';
+    const L0 = H.x0 + 2, Rx = H.x1 - 2, T = 40;
+    let lx = L0; const seg = (txt, col) => { c.fillStyle = col; c.fillText(txt, lx, T); lx += c.measureText(txt).width + 14; };
+    seg(`hive ${Math.min(toks.length, H.cells.length - CORE_CELLS)}/${H.cells.length - CORE_CELLS}`, '#8a7a70'); seg(`new ${fresh}`, '#55d6ff'); seg(`swapping ${hot}`, '#d6f6ff'); seg(`flagged ${flagged}`, flagged ? '#ff2e4d' : '#8a7a70');
+    const rt = `mode: ${K.status} · swaps/m ${st.spm} · ${st.bps || '–'} blk/s`, rw = c.measureText(rt).width;
+    c.fillStyle = '#8a7a70'; c.textAlign = 'right'; c.fillText(rt, Rx, lx + 10 > Rx - rw ? T + 13 : T); c.textAlign = 'left';
+    // crew row
+    if (H.crewY) {
+      const n = CREW.length, span = Math.min(H.x1 - H.x0 - 20, n * 70), gap = span / n, sx = cx - span / 2 + gap / 2;
+      c.fillStyle = '#8a7a70'; c.fillText('live · crew at work', H.x0 + 2, H.crewY - 16);
+      CREW.forEach(([id, sub], i) => {
+        const x = sx + i * gap, y = H.crewY, live = (G.agentPing[id] || 0) > now, r = 11;
+        if (live) { c.fillStyle = 'rgba(255,122,42,.25)'; c.beginPath(); c.arc(x, y, r + 5 + Math.sin(now / 120) * 1.5, 0, 7); c.fill(); }
+        c.fillStyle = live ? (id === 'judge' && K.heat > .3 ? '#ff2e4d' : '#55d6ff') : '#1a1f25'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+        c.strokeStyle = live ? '#ffffff' : '#4a2a16'; c.lineWidth = 1.2; c.stroke();
+        // four-point star glyph
+        c.fillStyle = live ? '#0b0e12' : '#ff6a1a'; c.beginPath();
+        for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4 - Math.PI / 2 + (live && !reduce ? now / 400 : 0), rr = k % 2 ? 2 : 6; k ? c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr) : c.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
+        c.closePath(); c.fill();
+        c.textAlign = 'center'; c.fillStyle = live ? '#f2ece8' : '#8a7a70'; c.fillText(id, x, y + r + 10); c.textAlign = 'left';
+      });
+    }
+  }
+
+  G.pulses = []; G.flash = new Map();
+  function bez(sx, sy, mx, ex, ey, k) { const u = 1 - k; return [u ** 3 * sx + 3 * u * u * k * mx + 3 * u * k * k * mx + k ** 3 * ex, u ** 3 * sy + 3 * u * u * k * sy + 3 * u * k * k * ey + k ** 3 * ey]; }
+  function graphDraw(now) {
+    const c = G.cv.getContext('2d'), w = G.w, h = G.h; if (!w) return;
+    c.setTransform(G.d, 0, 0, G.d, 0, 0); c.clearRect(0, 0, w, h);
+    c.textBaseline = 'middle';
+    c.font = '400 10px "DM Mono", monospace'; c.fillStyle = '#8a7a70';
+    c.fillText('launchpads · ' + G.pads.length, 8, 14);
+    if (G.toks.length) c.fillText('newest tokens ↓ · ' + G.toks.length + ' shown', G.toks[0].x, 14);
+    drawHub(c, now);
+    c.font = '500 10px "DM Mono", monospace';
+    const padOf = new Map(G.pads.map((p) => [p.id, p]));
+    const tnow = Date.now();
+    const geo = (n, p) => { const sx = p.x + p.w, sy = p.y + p.h / 2, ex = n.x, ey = n.y + n.h / 2; return [sx, sy, sx + (ex - sx) * 0.42, ex, ey]; };
+    const wires = G.toks.map((n) => { const p = padOf.get(n.t.pad); if (!p) return null; return { n, p, fresh: tnow - Date.parse(n.t.created) < 90000, flag: n.t.threat && n.t.threat.score >= 50, dim: !p.active, hov: G.hover === n, fl: (G.flash.get(n.t.token) || 0) > now }; }).filter(Boolean);
+    wires.sort((a, b) => (a.fresh || a.flag || a.hov || a.fl) - (b.fresh || b.flag || b.hov || b.fl));
+    for (const wv of wires) {
+      const [sx, sy, mx, ex, ey] = geo(wv.n, wv.p);
+      c.beginPath(); c.moveTo(sx, sy); c.bezierCurveTo(mx, sy, mx, ey, ex, ey);
+      c.strokeStyle = wv.hov ? '#ffffff' : wv.dim ? 'rgba(255,106,26,.04)' : wv.fl ? 'rgba(85,214,255,.75)' : wv.fresh ? 'rgba(85,214,255,.85)' : wv.flag ? 'rgba(255,46,77,.22)' : 'rgba(255,106,26,.17)';
+      c.lineWidth = wv.hov ? 1.6 : wv.fresh || wv.fl ? 1.2 : .7; c.stroke();
+      if (wv.fresh && !reduce && !wv.dim) { const [px, py] = bez(sx, sy, mx, ex, ey, ((now / 1500) + wv.n.y / 97) % 1); c.fillStyle = HI; c.fillRect(px - 2, py - 2, 4, 4); }
+    }
+    // swap pulses: buy = ice blue, sell = coral, running from launchpad to token
+    G.pulses = G.pulses.filter((q) => now - q.t0 < 900);
+    for (const q of G.pulses) {
+      const n = G.byTok && G.byTok.get(q.token), p = n && padOf.get(n.t.pad); if (!n || !p || !p.active) continue;
+      const [sx, sy, mx, ex, ey] = geo(n, p), k = Math.min(1, (now - q.t0) / 750);
+      const col = q.side === 'buy' ? HI : BAD, r = 2 + Math.min(4, Math.log10(1 + (q.usd || 10)));
+      for (let j = 0; j < 4; j++) { const kk = Math.max(0, k - j * 0.05); const [px, py] = bez(sx, sy, mx, ex, ey, kk); c.globalAlpha = 1 - j * 0.25; c.fillStyle = col; c.beginPath(); c.arc(px, py, r - j * .4, 0, 7); c.fill(); }
+      c.globalAlpha = 1;
+    }
+    for (const p of G.pads) {
+      c.fillStyle = p.unl ? '#f2ece8' : p.active ? OR : '#2a1a10'; c.fillRect(p.x, p.y, p.w, p.h);
+      c.fillStyle = p.unl || p.active ? '#0b0e12' : '#8a7a70';
+      c.fillText(p.name.slice(0, p.w > 90 ? 10 : 7), p.x + 5, p.y + p.h / 2 + .5);
+      if (p.w > 90) { c.textAlign = 'right'; c.fillText(String(p.n), p.x + p.w - 5, p.y + p.h / 2 + .5); c.textAlign = 'left'; }
+    }
+    G.hit = [];
+    for (const n of G.toks) {
+      const t = n.t, crit = t.threat && t.threat.score >= 75, flag = t.threat && t.threat.score >= 50, fresh = tnow - Date.parse(t.created) < 90000, p = padOf.get(t.pad), dim = p && !p.active, fl = (G.flash.get(t.token) || 0) > now;
+      c.fillStyle = G.hover === n ? '#ffffff' : fl ? 'rgba(85,214,255,.9)' : crit ? BAD : flag ? '#2a0a12' : fresh ? '#0e2a33' : '#14181d'; c.fillRect(n.x, n.y, n.w, n.h);
+      c.strokeStyle = dim ? '#1c1f23' : flag ? BAD : fresh ? HI : '#4a2a16'; c.lineWidth = 1; c.strokeRect(n.x + .5, n.y + .5, n.w - 1, n.h - 1);
+      c.fillStyle = G.hover === n || fl ? '#0b0e12' : crit ? '#2a0410' : flag ? '#ff7a8e' : dim ? '#5a4a40' : fresh ? '#ffffff' : '#d8c8bc';
+      c.fillText(String(t.sym || '?').slice(0, Math.max(3, Math.floor((n.w - 8) / 6.1))), n.x + 4, n.y + n.h / 2 + .5);
+      G.hit.push(n);
+    }
+    if (!G.toks.length) { c.fillStyle = '#8a7a70'; c.fillText('waiting for the first launch…', w / 2 - 90, h / 2); }
+  }
+  function graphLoop(now) { graphDraw(now); if (!reduce) requestAnimationFrame(graphLoop); }
+  G.cv.addEventListener('mousemove', (e) => {
+    const b = G.cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
+    const n = (G.hit || []).concat(G.radarHit || []).find((o) => mx >= o.x && mx <= o.x + o.w && my >= o.y && my <= o.y + o.h);
+    G.hover = n || null; const tip = $('#tip');
+    if (n) { const t = S.byToken.get(n.t.token) || n.t; tip.innerHTML = `<b class="or">${esc(t.sym)}</b> · ${esc(t.padName)}<br>mcap ${usd(t.mcUsd)} · liq ${usd(t.liqUsd)}<br>${t.threat ? 'threat ' + t.threat.score + ' ' + t.threat.level.toLowerCase() : 'scan pending'} · ${ago(t.created)} ago`; tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 270, e.clientX + 14) + 'px'; tip.style.top = e.clientY + 14 + 'px'; }
+    else tip.style.display = 'none';
+    G.cv.style.cursor = n ? 'pointer' : 'crosshair';
+    if (reduce) graphDraw(performance.now());
+  });
+  G.cv.addEventListener('mouseleave', () => { G.hover = null; $('#tip').style.display = 'none'; });
+  G.cv.addEventListener('click', (e) => {
+    if (G.hover) return openCert(G.hover.t.token);
+    const b = G.cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
+    const p = G.pads.find((o) => mx >= o.x && mx <= o.x + o.w && my >= o.y && my <= o.y + o.h);
+    if (p) { S.padFilter = S.padFilter === p.id ? 'all' : p.id; $('#padFilter').value = S.padFilter; renderArrivals(); }
+  });
+
+  // ---------- pipeline step line ----------
+  const STEPS = ['read block', 'get logs', 'new pools', 'swaps', 'receipts', 'threat scan', 'publish'];
+  let stepI = 0;
+  function renderStep() {
+    stepI = (stepI + 1) % STEPS.length;
+    $('#stepNo').textContent = 'STEP ' + String(stepI + 1).padStart(2, '0');
+    $('#stepName').textContent = STEPS[stepI].toUpperCase() + (stepI === 0 && S.stats && S.stats.block ? ' #' + S.stats.block.toLocaleString('en-US') : '');
+    $('#stepChain').innerHTML = STEPS.map((s, i) => `<span class="${i === stepI ? 'on' : ''}">${s}</span>`).join('');
+  }
+
+  // ---------- swaps: tape, swap list, graph pulses, launchpad flash ----------
+  function onTicks(list) {
+    const now = performance.now();
+    list.forEach((x, i) => {
+      x.t = Date.now(); S.swaps.unshift(x);
+      setTimeout(() => { G.pulses.push({ token: x.token, side: x.side, usd: x.usd, t0: performance.now() }); G.flash.set(x.token, performance.now() + 500); }, Math.min(1400, i * (1400 / Math.max(1, list.length))));
+    });
+    if (S.swaps.length > 120) S.swaps.length = 120;
+    if (list.length) dispatch('tracer');
+    const pads = new Set(list.map((x) => x.pad));
+    document.querySelectorAll('.pad[data-pad]').forEach((el) => { if (pads.has(el.dataset.pad)) { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } });
+    renderSwaps(list.length); renderTape();
+    if (reduce) graphDraw(now);
+  }
+  function renderSwaps(fresh = 0) {
+    $('#swNote').textContent = (S.stats && S.stats.swapsPerMin != null ? S.stats.swapsPerMin + '/min' : 'every swap');
+    $('#swaps').innerHTML = S.swaps.slice(0, 18).map((x, i) => `<li class="${i < fresh ? 'in' : ''}"><span class="dim">${hhmmss(new Date(x.t).toISOString())}</span><span class="${x.side}">${x.side}</span><span><a href="#scan=${x.token}">${esc(x.sym || short(x.token))}</a> <span class="dim">${esc(String(x.pad || '').replace(/^hook:/, 'hook '))}</span></span><span class="r ${x.side}" style="text-align:right">${x.usd != null ? usd(x.usd) : '–'}</span></li>`).join('') || '<li class="empty">waiting for trades…</li>';
+  }
+  let tapeAt = 0;
+  function renderTape() {
+    if (Date.now() - tapeAt < 8000 && tapeAt) return; tapeAt = Date.now();
+    const items = S.swaps.slice(0, 30).map((x) => `<span><span class="${x.side}">${x.side === 'buy' ? '▲' : '▼'} ${esc(x.sym || short(x.token))}</span> <span class="k">${x.usd != null ? usd(x.usd) : ''}</span></span>`).join('');
+    const extra = S.top.slice(0, 8).map((t) => `<span><span class="k">${esc(t.sym)}</span> ${usd(t.mcUsd)} <span class="${t.chg24 >= 0 ? 'buy' : 'sell'}">${t.chg24 == null ? '' : (t.chg24 > 0 ? '+' : '') + t.chg24 + '%'}</span></span>`).join('');
+    $('#tape').innerHTML = (items + extra) + (items + extra);
+  }
+
+  // ---------- state ----------
+  const renderLegend = () => {};
+  function absorb(state) {
+    if (state.stats) renderStats(state.stats);
+    if (state.market) S.market = state.market;
+    if (state.tokens) { S.tokens = state.tokens; for (const t of S.tokens) S.byToken.set(t.token, t); }
+    if (state.top) { S.top = state.top; for (const t of S.top) if (!S.byToken.has(t.token)) S.byToken.set(t.token, t); }
+    if (state.launchpads) S.pads = state.launchpads;
+    if (state.feed) S.feed = state.feed;
+    if (state.marketHist && state.marketHist.length && S.hist.length < 2) S.hist = state.marketHist.slice(-47);
+    renderPadFilter(); renderArrivals(); renderPads(); renderMarket(); renderFeed(); renderCounts();
+    if (!S.hist.length) pushHist();
+    if (reduce) graphDraw(performance.now());
+  }
+  async function loadState() { try { absorb(await getJSON('/api/state')); } catch (e) { $('#netState').textContent = 'server unreachable · retrying'; } }
+  function connect() {
+    if (!window.EventSource) return;
+    const es = new EventSource('/api/stream');
+    es.addEventListener('stats', (m) => renderStats(JSON.parse(m.data)));
+    es.addEventListener('market', (m) => { S.market = JSON.parse(m.data); renderCounts(); pushHist(); });
+    es.addEventListener('event', (m) => {
+      const e = JSON.parse(m.data); S.feed.unshift(e); if (S.feed.length > 300) S.feed.pop();
+      if (e.type === 'launch') { const t = { token: e.token, sym: e.sym, name: e.name, pad: e.pad, padName: e.padName, labelled: e.labelled, created: e.created, devBuy: e.devBuy, mcUsd: null, liqUsd: null, threat: null }; S.tokens.unshift(t); S.byToken.set(t.token, t); renderArrivals(t.token); renderCounts(); dispatch('scout'); }
+      if (e.type === 'whale') dispatch('tracer'); if (e.type === 'threat') dispatch('judge', true);
+      renderFeed();
+    });
+    es.addEventListener('ticks', (m) => onTicks(JSON.parse(m.data)));
+    es.addEventListener('scan', (m) => { const s = JSON.parse(m.data), t = S.byToken.get(s.token); dispatch('judge', s.score >= 50); if ((s.signals || []).some((x) => /SELL BLOCKED|HOOK TAX|UNLABELLED HOOK/.test(x))) setTimeout(() => dispatch('auditor', true), 400); if (t) { t.threat = s; renderArrivals(); renderCounts(); } });
+  }
+
+  // ---------- modal ----------
+  const modal = $('#modal');
+  function openModal(html, head) { $('#mHead').textContent = head || 'hexwatch / elysium'; $('#mBody').innerHTML = html; modal.classList.add('open'); document.body.style.overflow = 'hidden'; $('#mClose').focus(); }
+  function closeModal() { modal.classList.remove('open'); document.body.style.overflow = ''; if (location.hash) setHash(location.pathname); }
+  $('#mClose').onclick = closeModal; modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+  const loading = (what) => openModal(`<h2 id="mTitle">${what}</h2><p class="empty">reading the chain…</p>`);
+
+  // ---------- certificate ----------
+  async function openCert(ca) {
+    loading('Genesis certificate');
+    setHash('#scan=' + ca);
+    let g; try { g = await getJSON('/api/genesis/' + ca); } catch (e) { return openModal(`<h2 id="mTitle">Couldn't scan that token</h2><p>${esc(e.message)}. Check the address is an Elysium token, then try again.</p>`); }
+    const t = g.threat, m = t.metrics || {}, L = g.launch || {}, mk = g.market || {};
+    const st = m.swapTest;
+    openModal(`<h2 id="mTitle"><b>${esc(t.symbol || short(ca))}</b> ${esc(t.name || '')}</h2>
+      <div class="addr">${esc(ca)} · <a href="${esc(g.explorer)}" target="_blank" rel="noopener">explorer</a>${g.launchpadUrl ? ` · <a href="${esc(g.launchpadUrl)}" target="_blank" rel="noopener">${esc(t.launchpadName)}</a>` : ''}</div>
+      <div class="kv num">
+        <div>Launchpad<strong>${esc(t.launchpadName || 'Unknown')}</strong></div>
+        <div>Born<strong>${t.created ? ago(t.created) + ' ago' : '–'}</strong></div>
+        <div>Price<strong>${price(mk.priceUsd)}</strong></div>
+        <div>Market cap<strong>${usd(mk.mcUsd)}</strong></div>
+        <div>Liquidity<strong>${usd(mk.liqUsd)}</strong></div>
+        <div>Volume seen<strong>${usd(mk.vol24hUsd)}</strong></div>
+        <div>Holders<strong>${m.holders != null ? fmt(m.holders) : '–'}</strong></div>
+        <div>Creator<strong style="font-size:15px">${m.deployer ? `<a href="${EXP}/address/${m.deployer}" target="_blank" rel="noopener">${short(m.deployer)}</a>` : '–'}</strong></div>
+      </div>
+      <div class="dial"><div class="bigs lv-${t.level === 'CRITICAL' ? 'HIGH' : t.level}">${t.score}</div><div><b>${esc(t.level)}</b> threat score<br><span class="addr">${esc(t.disclaimer)}</span></div></div>
+      ${t.signals.length ? `<h3>Signals detected</h3><ul class="sig">${t.signals.map((s) => `<li><b>+${s.weight}</b> <strong>${esc(s.label.charAt(0) + s.label.slice(1).toLowerCase())}</strong><br><span class="addr">${esc(s.evidence)}</span></li>`).join('')}</ul>` : '<h3>No signals detected</h3>'}
+      ${t.checks.length ? `<h3>Checks passed</h3><ul class="okl">${t.checks.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+      ${t.notEvaluated.length ? `<div class="note"><b>Not evaluated:</b> ${t.notEvaluated.map(esc).join('; ')}</div>` : ''}
+      ${st ? `<h3>Swap test</h3><p>A $${st.usd} buy then full sell on ${esc(st.venue)} returned <b>${(100 - st.lossPct).toFixed(1)}%</b> (${esc(st.verdict.toLowerCase())}). ${st.hookTaxPct ? `About ${st.hookTaxPct}% went beyond normal fees. ` : ''}${st.hook && st.hook.hooked ? `Hook permissions: ${esc(st.hook.flags.join(', '))}.` : 'No hook.'} Simulated read-only with eth_call; nothing was signed.</p>` : ''}
+      ${g.pools.length ? `<h3>Pools</h3><div class="tscroll"><table><thead><tr><th>Venue</th><th>Pair</th><th class="r">Liquidity</th><th class="r">Volume</th><th>Hook</th></tr></thead><tbody>${g.pools.map((p) => `<tr><td>${esc(p.venue)}</td><td>${esc(p.sym)}/${esc(p.quoteSym)}</td><td class="r num">${usd(p.liqUsd)}</td><td class="r num">${usd(p.vol24hUsd)}</td><td class="addr">${p.hook && !/^0x0+$/.test(p.hook) ? short(p.hook) : '–'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${m.top && m.top.length ? `<h3>Largest wallets</h3><table><tbody>${m.top.map((h) => `<tr><td class="addr"><a href="${EXP}/address/${h.address}" target="_blank" rel="noopener">${short(h.address)}</a>${h.creator ? ' <span class="chip">creator</span>' : ''}</td><td class="r num">${h.pct}%</td></tr>`).join('')}</tbody></table>` : ''}
+      <div class="row"><button class="b" id="cMap">Map linked wallets</button><button class="b" id="cRe">Deep rescan</button><button class="b" id="cShare">Copy link</button></div><div id="cOut"></div>`);
+    $('#cShare').onclick = () => copy(location.origin + '/#scan=' + ca, 'Link copied');
+    $('#cRe').onclick = async () => { try { await getJSON('/api/threat/' + ca + '?fresh=1', {headers: passHeader()}); openCert(ca); } catch (e) { toast(e.holderOnly ? 'Deep rescan is a Holder pass perk.' : e.message); } };
+    $('#cMap').onclick = async () => {
+      $('#cOut').innerHTML = '<p class="empty">Tracing funders, same-block buys and transfers between holders…</p>';
+      try { const c = await getJSON('/api/cluster/' + ca); const cl = (c.clusters || []).filter((x) => x.wallets + x.exited >= 2).slice(0, 8);
+        $('#cOut').innerHTML = `<h3>Linked wallets</h3>` + (cl.length ? `<ul class="sig">${cl.map((x) => `<li><b>${(x.pct || 0).toFixed(1)}%</b> <strong>${x.wallets} wallets${x.exited ? `, ${x.exited} already sold out` : ''}${x.hasCreator ? ', includes creator' : ''}</strong><br><span class="addr">Linked by ${esc((x.reasons || []).join(', '))}</span></li>`).join('')}</ul>` : '<p>No groups of linked wallets found among the top holders.</p>') + `<p class="addr">Links are heuristics: a shared funder can also be an exchange or a bridge.</p>`;
+      } catch (e) { $('#cOut').innerHTML = `<p>${esc(e.message)}</p>`; }
+    };
+  }
+  async function openTx(h) {
+    loading('Transaction');
+    try { const x = await getJSON('/api/tx/' + h);
+      openModal(`<h2 id="mTitle"><b>${esc(x.method)}</b></h2><div class="addr">${esc(h)} · <a href="${esc(x.explorer)}" target="_blank" rel="noopener">explorer</a></div>
+        <div class="kv num"><div>Status<strong>${esc(x.status)}</strong></div><div>Block<strong>${fmt(x.block)}</strong></div><div>From<strong style="font-size:15px">${short(x.from)}</strong></div><div>To<strong style="font-size:15px">${x.toLaunchpad ? esc(x.toLaunchpad) : short(x.to)}</strong></div><div>Value<strong>${fmt(x.valueHype)} HYPE</strong></div><div>Fee<strong>${x.feeHype != null ? x.feeHype.toPrecision(3) : '–'} HYPE</strong></div></div>
+        ${x.transfers.length ? `<h3>Token transfers</h3><table><tbody>${x.transfers.map((t) => `<tr><td><a href="#scan=${t.token}">${esc(t.symbol || short(t.token))}</a>${t.launchpad ? ` <span class="chip">${esc(t.launchpad)}</span>` : ''}</td><td class="addr">${short(t.from)} to ${short(t.to)}</td><td class="r num">${fmt(t.amount)}</td></tr>`).join('')}</tbody></table>` : ''}`);
+    } catch (e) { openModal(`<h2 id="mTitle">Transaction not found</h2><p>${esc(e.message)}. Make sure the hash is from Elysium (chain 99901).</p>`); }
+  }
+
+  // ---------- launchpads / daily / kit ----------
+  async function openPads() {
+    loading('Launchpads');
+    const d = await getJSON('/api/launchpads').catch(() => ({launchpads: []}));
+    const rows = d.launchpads;
+    openModal(`<h2 id="mTitle">Launchpads on <b>Elysium</b></h2><p>${rows.filter((p) => p.labelled).length - 1} labelled launchpads across ${(d.chain && d.chain.poolManagers || []).length} Uniswap v4 PoolManagers and a dozen V3 factories. Hooks in violet were found automatically; check them before trusting their pools.</p>
+      <div class="tscroll"><table><thead><tr><th>Launchpad</th><th>How it launches</th><th class="r">Launches 1h</th><th class="r">Tracked</th><th class="r">Volume</th><th class="r">Flagged</th></tr></thead><tbody>${rows.map((p) => `<tr data-pad="${esc(p.id)}"><td><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${padColor(p.id)};margin-right:6px"></i><b style="color:${p.labelled ? 'inherit' : 'var(--violet)'}">${esc(p.name)}</b>${p.site ? ` <a href="${esc(p.site)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">site</a>` : ''}</td><td class="addr">${esc(p.model)}${p.launchers && p.launchers.length ? `<br>launcher ${p.launchers.map((l) => short(l.address)).join(', ')}` : ''}</td><td class="r num">${p.launches1h}</td><td class="r num">${p.tracked}</td><td class="r num">${usd(p.vol24hUsd)}</td><td class="r num">${p.flagged || ''}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note">Missing a launchpad or spotted a wrong label? Add it with the <code>LAUNCHPADS_JSON</code> setting, no code change needed.</p>`);
+    document.querySelectorAll('#mBody tr[data-pad]').forEach((r) => r.onclick = () => { S.padFilter = r.dataset.pad; $('#padFilter').value = r.dataset.pad; renderArrivals(); closeModal(); $('#hArr').scrollIntoView({behavior: 'smooth'}); });
+  }
+  async function openDaily() {
+    loading('Today on Elysium');
+    const d = await getJSON('/api/daily').catch(() => null); if (!d) return;
+    const pads = Object.entries(d.byPad).sort((a, b) => b[1] - a[1]);
+    const maxH = Math.max(1, ...d.hours);
+    openModal(`<h2 id="mTitle">The <b>Elysium</b> daily, ${esc(d.day)}</h2><p class="addr">${esc(d.note)}</p>
+      <div class="kv num"><div>Launches<strong>${fmt(d.launches)}</strong></div><div>New pools<strong>${fmt(d.pools)}</strong></div><div>Migrations<strong>${fmt(d.migrations)}</strong></div><div>Whale trades<strong>${fmt(d.whales)} · ${usd(d.whaleUsd)}</strong></div><div>Scanned<strong>${fmt(d.scanned)}</strong></div><div>Flagged<strong>${fmt(d.flagged)}</strong></div></div>
+      <h3>Activity by hour</h3><div style="display:flex;gap:3px;align-items:flex-end;height:80px">${d.hours.map((v, i) => `<div title="${i}:00 · ${v} events" style="flex:1;background:var(--mint);border-radius:3px 3px 0 0;height:${Math.max(2, v / maxH * 100)}%"></div>`).join('')}</div>
+      <h3>Launches by launchpad</h3>${pads.length ? `<table><tbody>${pads.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r num">${v}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No live launches yet today.</p>'}
+      <h3>Most traded</h3><table><tbody>${(d.topTokens || []).map((t) => `<tr data-ca="${t.token}"><td><b>${esc(t.sym)}</b> <span class="chip">${esc(t.padName)}</span></td><td class="r num">${usd(t.vol24hUsd)}</td></tr>`).join('')}</tbody></table>`);
+  }
+  function openKit() {
+    const base = ENV.API_BASE_URL || location.origin;
+    const eps = [['/api/state', 'Snapshot used by this page'], ['/api/stream', 'Server-sent events: event, stats, market, scan'], ['/api/tokens?pad=montra', 'Newest launches, optional launchpad filter'], ['/api/top?by=vol24hUsd', 'Top tokens by volume, market cap or 5-minute volume'], ['/api/token/{ca}', 'Live market for one token'], ['/api/genesis/{ca}', 'Genesis certificate with full threat scan'], ['/api/threat/{ca}', 'Threat scan only'], ['/api/swaptest/{ca}?usd=50', 'Round-trip swap simulation'], ['/api/cluster/{ca}', 'Linked-wallet map'], ['/api/tx/{hash}', 'Transaction decoder'], ['/api/launchpads', 'Every launchpad and discovered hook with stats'], ['/api/radar', 'Highest threat scores'], ['/api/daily', 'Today in numbers'], ['/api/kit/context', 'Context pack for your own agent']];
+    openModal(`<h2 id="mTitle">API and <b>agent kit</b></h2><p>Everything this page shows is public, read-only JSON. Point your own bot or agent at it.</p>
+      <table><tbody>${eps.map(([p, d]) => `<tr><td><code>${esc(base + p)}</code></td><td class="addr">${esc(d)}</td></tr>`).join('')}</tbody></table>
+      <div class="row"><button class="b fill" id="kCopy">Copy context pack URL</button></div>`);
+    $('#kCopy').onclick = () => copy(base + '/api/kit/context', 'Context pack URL copied');
+  }
+
+  // ---------- holder pass + watchlist ----------
+  const PASS = { get() { try { return JSON.parse(localStorage.getItem('hexwatch.pass') || 'null'); } catch (_) { return null; } }, set(v) { try { v ? localStorage.setItem('hexwatch.pass', JSON.stringify(v)) : localStorage.removeItem('hexwatch.pass'); } catch (_) {} } };
+  const passHeader = () => { const p = PASS.get(); return p && p.pass ? {'x-hexwatch-pass': p.pass} : {}; };
+  function passBadge() { const b = $('#bPass'), p = PASS.get(); b.textContent = p && p.tier ? p.tier.toLowerCase() + ' pass' : 'holder pass'; b.classList.toggle('pass-on', !!(p && p.tier)); }
+  async function refreshPass() { const p = PASS.get(); if (!p || !p.pass) return passBadge(); try { const r = await getJSON('/api/holder/me', {headers: passHeader()}); if (r.holder) PASS.set({...p, tier: r.tier, balance: r.balance, perks: r.perks}); else { PASS.set(null); toast('Your holder pass expired or your tier changed. Verify again.'); } } catch (_) {} passBadge(); }
+  async function signIn() {
+    const eth = window.ethereum; if (!eth) return toast('No wallet found. Open this page in a wallet browser or install a wallet extension.');
+    try {
+      const [address] = await eth.request({method: 'eth_requestAccounts'});
+      const ch = await getJSON('/api/holder/challenge?address=' + address);
+      const msgHex = '0x' + Array.from(new TextEncoder().encode(ch.message)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      const signature = await eth.request({method: 'personal_sign', params: [msgHex, address]});
+      const j = await getJSON('/api/holder/verify', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({address, nonce: ch.nonce, signature})});
+      if (!j.holder) { PASS.set(null); toast(`${short(address)} holds ${fmt(j.balance)} tokens, not enough for a tier yet.`); }
+      else { PASS.set({pass: j.pass, address: j.address, tier: j.tier, balance: j.balance, perks: j.perks}); toast('Holder pass active: ' + j.tier); }
+      passBadge(); openPass();
+    } catch (e) { toast(e && e.code === 4001 ? 'Signature cancelled.' : (e.message || 'Verification failed.')); }
+  }
+  async function openPass() {
+    const info = await getJSON('/api/holder/info').catch(() => ({active: false, tiers: [], perks: {}}));
+    const p = PASS.get();
+    const tiers = info.tiers.map((t) => { const pk = info.perks[t.name] || {}, me = p && p.tier === t.name; return `<div class="hp-tier ${me ? 'me' : ''}"><b>${esc(t.name.charAt(0) + t.name.slice(1).toLowerCase())}</b>${me ? ' (you)' : ''}<div class="addr">Hold at least ${fmt(t.min)} tokens</div><ul><li>${pk.agentPerMinute} agent questions a minute</li><li>Deep rescan on demand</li><li>Watchlist of ${pk.watchlist} addresses</li></ul></div>`; }).join('');
+    const status = !info.active ? `<p class="note">Holder pass switches on when the token launches. Perks unlock automatically for holders.</p>` : p && p.tier ? `<p><b>${esc(p.tier)}</b> · ${short(p.address)} · ${fmt(p.balance)} tokens <button class="b" id="hpOut">Sign out</button></p>` : `<button class="b fill" id="hpIn">Verify holdings with a free signature</button>`;
+    openModal(`<h2 id="mTitle">Hold the token, <b>unlock the observatory</b></h2><p>Holders verify by signing a message. It never sends a transaction, approves tokens or moves funds. Your tier follows your balance and is re-checked every 10 minutes.</p>${status}<div class="hp-grid">${tiers}</div>
+      ${p && p.tier ? `<h3>Watchlist</h3><p class="addr">The server watches these around the clock, even with this tab closed: whale moves, creator sells, wallet trades, new launches by a wallet and threat-score jumps.</p><form class="wf" id="wf"><input id="wIn" placeholder="Token or wallet address" spellcheck="false"><button class="b">Add</button></form><div class="wl" id="wl"></div><div id="wTg"></div><h3>Recent alerts</h3><ul class="feed" id="wAl"></ul>` : ''}
+      <p class="addr">Perks are product features, not financial returns. Not financial advice.</p>`);
+    const i = $('#hpIn'); if (i) i.onclick = signIn;
+    const o = $('#hpOut'); if (o) o.onclick = () => { PASS.set(null); passBadge(); openPass(); };
+    if (p && p.tier) loadWatch();
+  }
+  async function loadWatch() {
+    let d; try { d = await getJSON('/api/watch', {headers: passHeader()}); } catch (e) { return; }
+    const save = async (items) => { try { await getJSON('/api/watch', {method: 'POST', headers: {'content-type': 'application/json', ...passHeader()}, body: JSON.stringify({items})}); loadWatch(); } catch (e) { toast(e.message); } };
+    $('#wl').innerHTML = d.items.map((a, i) => `<span><a href="#scan=${a}">${short(a)}</a> <button data-i="${i}" aria-label="Remove ${a}">×</button></span>`).join('') || '<span class="addr">Nothing watched yet.</span>';
+    document.querySelectorAll('#wl [data-i]').forEach((b) => b.onclick = () => { const l = d.items.slice(); l.splice(+b.dataset.i, 1); save(l); });
+    $('#wf').onsubmit = (e) => { e.preventDefault(); const v = $('#wIn').value.trim().toLowerCase(); if (!isAddr(v)) return toast('Enter a 0x address with 40 hex characters.'); if (d.items.length >= d.cap) return toast(`Your tier watches up to ${d.cap} addresses.`); save([...d.items, v]); };
+    const tg = d.telegram || {};
+    $('#wTg').innerHTML = tg.enabled ? (tg.linked ? 'Telegram alerts are on. <button class="b" id="tgU">Unlink Telegram</button>' : '<button class="b" id="tgL">Send alerts to Telegram</button>') : '';
+    const L = $('#tgL'); if (L) L.onclick = async () => { const r = await getJSON('/api/watch/telegram', {method: 'POST', headers: passHeader()}); window.open(r.link, '_blank', 'noopener'); toast('Press Start in Telegram to finish linking'); };
+    const U = $('#tgU'); if (U) U.onclick = async () => { await getJSON('/api/watch/telegram/unlink', {method: 'POST', headers: passHeader()}); loadWatch(); };
+    $('#wAl').innerHTML = d.alerts.length ? d.alerts.map((a) => `<li><time>${ago(a.t)}</time><span>${esc(a.text || a.title || '')}</span></li>`).join('') : '<li class="empty">No alerts yet.</li>';
+  }
+
+  // ---------- ask: server agent, else the on-page core ----------
+  const chat = $('#chat'), history_ = [];
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(0x[0-9a-fA-F]{40})(?![0-9a-fA-F])/g, '<a href="#scan=$1">$1</a>');
+  const say = (who, text) => { const d = document.createElement('div'); d.className = 'msg ' + who; d.innerHTML = who === 'ai' ? md(text) : esc(text); chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; };
+  $('#askMode').textContent = ENV.AI_ENABLED ? 'Agent core online, reading live chain data. Not financial advice.' : 'Local core: answers are built on this page from live chain data, no AI provider needed. Not financial advice.';
+  say('ai', `Watching Elysium. Ask about a $ticker, paste a contract address, or ask what's moving.`);
+  async function ask(q) {
+    if (!q.trim()) return; say('me', q); $('#askIn').value = '';
+    const wait = say('ai', '…');
+    if (ENV.AI_ENABLED) {
+      try {
+        const r = await fetch('/api/ask', {method: 'POST', headers: {'content-type': 'application/json', ...passHeader()}, body: JSON.stringify({q, history: history_.slice(-8)})});
+        const j = await r.json();
+        if (r.ok && j.text) { wait.innerHTML = md(j.text); history_.push({role: 'user', content: q}, {role: 'assistant', content: j.text}); runActions(j.actions); return; }
+        if (!j.fallback && j.error) { wait.innerHTML = md(j.error); return; }
+      } catch (_) {}
+    }
+    try { wait.innerHTML = md(await core(q)); } catch (e) { wait.textContent = 'I could not read the chain just now: ' + e.message; }
+  }
+  function runActions(a) {
+    for (const x of a || []) {
+      if (x.name === 'open_view') { const v = x.input.view; if (v === 'certificate' && isAddr(x.input.ca)) openCert(x.input.ca); else if (v === 'launchpads') openPads(); else if (v === 'daily') openDaily(); else if (v === 'kit') openKit(); else if (v === 'token') $('#caStrip').scrollIntoView({behavior: 'smooth'}); else if (v === 'radar') $('#hRadar').scrollIntoView({behavior: 'smooth'}); }
+      if (x.name === 'focus_visual') { const m = {launches: '#hArr', market: '#hMk', radar: '#hRadar', network: '#river'}[x.input.target]; if (m) $(m).scrollIntoView({behavior: 'smooth', block: 'center'}); }
+    }
+  }
+  async function core(q) {
+    const s = q.toLowerCase(), addr = (q.match(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/) || [])[0], tx = (q.match(/0x[0-9a-fA-F]{64}/) || [])[0];
+    const symM = q.match(/\$([a-z0-9]{2,16})/i);
+    if (tx) { const x = await getJSON('/api/tx/' + tx); return `That transaction is a **${x.method}** that ${x.status === 'success' ? 'succeeded' : x.status} in block ${fmt(x.block)}, sent by ${short(x.from)}${x.toLaunchpad ? ' to the **' + x.toLaunchpad + '** launcher' : ''}. It moved ${x.transfers.length} token transfers and cost ${x.feeHype != null ? x.feeHype.toPrecision(2) : '?'} HYPE in fees.`; }
+    const sym = symM ? symM[1] : null;
+    let target = addr || null;
+    if (!target && sym) { const hit = [...S.byToken.values()].filter((t) => (t.sym || '').toLowerCase() === sym.toLowerCase()).sort((a, b) => (b.liqUsd || 0) - (a.liqUsd || 0))[0]; if (hit) target = hit.token; else return `I haven't seen **$${sym}** on Elysium in the current window. Paste its contract address and I'll scan it.`; }
+    if (target) { const r = await getJSON('/api/threat/' + target); const sigs = r.signals.map((x) => `${x.label.toLowerCase()} (${x.evidence})`).join('; '); openCert(target); return `**${r.symbol || short(target)}** from ${r.launchpadName || 'an unknown venue'} scores **${r.score}/100, ${r.level.toLowerCase()}**. ${sigs ? 'Signals detected: ' + sigs + '.' : 'No signals detected.'} A low score does not mean safe. The full certificate is open.`; }
+    if (/(project|official|contract|ca\b|token kita|our token)/.test(s) && !/launch/.test(s)) { const p = await getJSON('/api/project'); return p.contract_address ? `The official ${p.ticker} contract on Elysium is ${p.contract_address}.` : `${p.ticker} hasn't launched yet. Any contract address circulating now is not official.`; }
+    if (/(risk|danger|rug|scam|riskiest|bahaya|threat)/.test(s)) { const r = await getJSON('/api/radar'); const t = r[0]; if (!t) return 'No tokens have been scanned yet. Give it a minute.'; openCert(t.token); return `The highest score right now is **${t.symbol}** from ${t.launchpadName}: **${t.score}/100** with ${t.signals.join(', ').toLowerCase()}. These are heuristic signals, not a verdict.`; }
+    if (/(busiest|launchpad|which pad|platform)/.test(s)) { const p = S.pads.filter((x) => x.tracked || x.vol24hUsd).slice(0, 3); return p.length ? `By on-chain volume the busiest launchpads are ${p.map((x) => `**${x.name}** (${usd(x.vol24hUsd)}, ${pl(x.launches1h, 'launch', 'launches')} in the last hour)`).join(', ')}.` : 'No launchpad activity recorded yet.'; }
+    if (/(top|volume|hot|moving|trending|ramai)/.test(s)) { const t = [...S.top].sort((a, b) => b.vol24hUsd - a.vol24hUsd).slice(0, 4); return t.length ? `Most traded right now: ${t.map((x) => `**${x.sym}** on ${x.padName} (${usd(x.vol24hUsd)} volume, MC ${usd(x.mcUsd)})`).join(', ')}.` : 'No swaps recorded yet.'; }
+    if (/(hype|price|harga|gas|block|network)/.test(s)) { const st = S.stats || {}; return `HYPE is **${st.hypeUsd ? '$' + st.hypeUsd.toFixed(2) : 'unknown'}** (from the Elysium USDC/WHYPE pool). Elysium is at block **${fmt(st.block)}**, producing about ${st.bps || '?'} blocks a second.`; }
+    const f = (await getJSON('/api/stats?window=300'));
+    const byPad = Object.entries(f.launches_by_launchpad).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(', ');
+    return `In the last 5 minutes: **${f.token_launches} launches**${byPad ? ' (' + byPad + ')' : ''}, ${f.new_pools} new pools, ${f.whale_trades} whale trades and ${f.threat_flags} threat flags. Volume over the window watched: ${usd(f.market.volume24hUsd)}.`;
+  }
+  $('#askForm').onsubmit = (e) => { e.preventDefault(); ask($('#askIn').value); };
+  $('#sugg').addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') ask(e.target.textContent); });
+
+  // ---------- wiring ----------
+  $('#scanForm').onsubmit = (e) => { e.preventDefault(); const v = $('#scanIn').value.trim(); if (isTx(v)) openTx(v); else if (isAddr(v)) openCert(v.toLowerCase()); else toast('Paste a 0x token address (40 hex characters) or a transaction hash (64).'); };
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-ca]'); if (row && !e.target.closest('a,button.b')) return openCert(row.dataset.ca);
+    const pad = e.target.closest('.pad[data-pad]'); if (pad) { S.padFilter = S.padFilter === pad.dataset.pad ? 'all' : pad.dataset.pad; $('#padFilter').value = S.padFilter; renderArrivals(); }
+    const op = e.target.closest('[data-open]'); if (op) ({launchpads: openPads, daily: openDaily, kit: openKit})[op.dataset.open]();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest) { const row = e.target.closest('[data-ca]'); if (row) openCert(row.dataset.ca); const pad = e.target.closest('.pad[data-pad]'); if (pad && !row) pad.click(); } });
+  $('#padFilter').onchange = (e) => { S.padFilter = e.target.value; renderArrivals(); };
+  $('#mkTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.mkBy = b.dataset.by; document.querySelectorAll('#mkTabs button').forEach((x) => x.setAttribute('aria-selected', x === b)); renderMarket(); });
+  $('#bPass').onclick = openPass;
+  const route = () => { const m = location.hash.match(/scan=(0x[0-9a-fA-F]{40})/); if (m) openCert(m[1].toLowerCase()); };
+  addEventListener('hashchange', route);
+  addEventListener('resize', () => { graphResize(); graphDraw(performance.now()); });
+  const tickClock = () => { $('#clock').textContent = new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 19); };
+
+  graphResize(); renderCA(); passBadge(); refreshPass(); renderStep(); tickClock();
+  loadState().then(() => { renderRadar(); route(); graphResize(); });
+  connect();
+  setInterval(loadState, 20000); setInterval(renderRadar, 12000); setInterval(tickClock, 1000);
+  if (!reduce) setInterval(renderStep, 1300);
+  requestAnimationFrame(graphLoop);
+})();
+</script>
+</body>
+</html>
