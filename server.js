@@ -38,6 +38,7 @@ const CFG = {
 const SITE = () => ({
   PROJECT_NAME: env("PROJECT_NAME", "HEXWATCH · ELYSIUM"),
   BRAND_NAME: env("BRAND_NAME", "HEXWATCH"),
+  WALLETCONNECT_PROJECT_ID: env("WALLETCONNECT_PROJECT_ID"),
   BRAND_SUB: env("BRAND_SUB", "ELYSIUM"),
   TOKEN_TICKER: env("TOKEN_TICKER", "$HXW"),
   TOKEN_CA: isAddr(env("TOKEN_CA")) ? env("TOKEN_CA") : "",
@@ -377,6 +378,21 @@ function adminConfig(req, res) {
   }).catch((e) => send(res, 400, { error: String(e.message || e) }));
 }
 
+// static files: gzip for text assets (cached in memory), long cache for the hashed wallet chunks
+const zlib = require("zlib"), GZ = new Map();
+function serveStatic(req, res, file, ext, rel) {
+  fs.readFile(file, (err, buf) => {
+    if (err) return send(res, 404, { error: "not found" });
+    const hashed = /^vendor[\\/]wallet[\\/].+-[A-Z0-9]{8}\.js$/.test(rel);
+    const h = { "content-type": MIME[ext], "cache-control": hashed ? "public, max-age=31536000, immutable" : rel.startsWith("vendor") ? "public, max-age=300" : "public, max-age=3600", "x-content-type-options": "nosniff" };
+    if ([".js", ".css", ".svg", ".json"].includes(ext) && /\bgzip\b/.test(req.headers["accept-encoding"] || "") && buf.length > 1024) {
+      let z = GZ.get(file); if (!z || z.size !== buf.length) { z = { size: buf.length, data: zlib.gzipSync(buf, { level: 9 }) }; GZ.set(file, z); }
+      h["content-encoding"] = "gzip"; h.vary = "accept-encoding"; res.writeHead(200, h); return res.end(z.data);
+    }
+    res.writeHead(200, h); res.end(buf);
+  });
+}
+
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x"), p = u.pathname, tail = decodeURIComponent(p.split("/").pop() || "");
   if (req.method === "OPTIONS") { res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST", "access-control-allow-headers": "content-type, x-hexwatch-pass, x-admin-token" }); return res.end(); }
@@ -432,7 +448,7 @@ const server = http.createServer((req, res) => {
   }
   if (p === "/" || p === "/index.html") { try { return send(res, 200, renderIndex(), MIME[".html"]); } catch (e) { return send(res, 500, { error: "index missing" }); } }
   const rel = path.normalize(decodeURIComponent(p)).replace(/^([/\\.])+/, ""), file = path.join(PUB, rel), ext = path.extname(file).toLowerCase();
-  if (file.startsWith(PUB + path.sep) && MIME[ext] && ext !== ".html") return fs.readFile(file, (err, buf) => { if (err) return send(res, 404, { error: "not found" }); res.writeHead(200, { "content-type": MIME[ext], "cache-control": "public, max-age=3600" }); res.end(buf); });
+  if (file.startsWith(PUB + path.sep) && MIME[ext] && ext !== ".html") return serveStatic(req, res, file, ext, rel);
   send(res, 404, { error: "not found" });
 });
 

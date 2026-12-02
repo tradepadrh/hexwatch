@@ -275,6 +275,9 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
 .wal-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);padding:10px 12px;margin:10px 0}
 .wal-row .ok{color:var(--ok)}
 #footSoc a{color:var(--or)}
+.pad .ph small .psite{color:var(--or);text-decoration:none}.pad .ph small .psite:hover{text-decoration:underline}
+.plinks{display:block;font-size:11.5px;margin-top:4px}.plinks a{color:var(--or)}
+.poff{color:#ffd166}.plinks.poff{font-weight:400;line-height:1.4}
 /* tablet */
 @media (max-width:1100px){
   .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -544,7 +547,7 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
       const bars = Array.from({ length: 24 }, (_, i) => { const from = Date.now() - (24 - i) * 150000, to = from + 150000; return S.tokens.filter((t) => t.pad === p.id && Date.parse(t.created) >= from && Date.parse(t.created) < to).length; });
       const bmax = Math.max(1, ...bars);
       return `<article class="p pad ${live ? '' : 'idle'} ${p.labelled === false ? 'unl' : ''}" data-pad="${esc(p.id)}" tabindex="0" aria-label="${esc(p.name)} launchpad">
-        <div class="ph"><span>${esc(p.name.toLowerCase())}</span><small>${p.labelled === false ? 'unlabelled' : live ? 'live' : 'idle'}</small></div>
+        <div class="ph"><span>${esc(p.name.toLowerCase())}</span><small>${p.offline ? `<span class="poff" title="${esc(p.offline)}">⚠ offline</span> · ` : ''}${p.site ? `<a class="psite" href="${esc(p.site)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="Open the ${esc(p.name)} website">${esc(p.site.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a> · ` : ''}${p.labelled === false ? 'unlabelled' : live ? 'live' : 'idle'}</small></div>
         <div class="pb"><div class="kv num"><span>launches 1h</span><span>${p.launches1h}</span><span>tracked</span><span>${p.tracked}</span><span>volume</span><span>${usd(p.vol24hUsd)}</span><span>flagged</span><span class="${p.flagged ? 'bad' : ''}">${p.flagged}</span></div>
         <div class="cells num">${toks.map((t) => `<span class="${vOf(t) === 'danger' ? 'hot' : vOf(t) === 'elig' ? 'elig' : Date.now() - Date.parse(t.created) < 120000 ? 'new' : ''}" data-ca="${t.token}" title="${esc(t.sym)} · ${t.threat ? 'score ' + t.threat.score : 'scan pending'}">${esc(t.sym)}</span>`).join('')}${'<span>·</span>'.repeat(Math.max(0, 3 - toks.length))}</div>
         <div class="spark" title="launches per 2.5 min, last hour">${bars.map((v, i) => `<i class="${i === 23 && v ? 'on' : ''}" style="height:${v ? Math.max(15, v / bmax * 100) : 4}%"></i>`).join('')}</div>
@@ -961,7 +964,7 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
     openModal(`<h2 id="mTitle"><b>${esc(t.symbol || short(ca))}</b> ${esc(t.name || '')} ${vBadge(vt)}</h2>
       <div class="addr">${esc(ca)} · <a href="${esc(g.explorer)}" target="_blank" rel="noopener">explorer</a>${g.launchpadUrl ? ` · <a href="${esc(g.launchpadUrl)}" target="_blank" rel="noopener">${esc(t.launchpadName)}</a>` : ''}</div>
       <div class="kv num">
-        <div>Launchpad<strong>${esc(t.launchpadName || 'Unknown')}</strong></div>
+        <div>Launchpad<strong>${esc(t.launchpadName || 'Unknown')}</strong>${(() => { const pd = S.pads.find((x) => x.id === t.launchpad || x.name === t.launchpadName); if (pd && pd.offline) return `<span class="plinks poff">⚠ ${esc(pd.offline)}</span>`; const links = [pd && pd.site && `<a href="${esc(pd.site)}" target="_blank" rel="noopener">website ↗</a>`, g.launchpadUrl && `<a href="${esc(g.launchpadUrl)}" target="_blank" rel="noopener">token page ↗</a>`].filter(Boolean); return links.length ? `<span class="plinks">${links.join(' · ')}</span>` : ''; })()}</div>
         <div>Born<strong>${t.created ? ago(t.created) + ' ago' : '–'}</strong></div>
         <div>Price<strong>${price(mk.priceUsd)}</strong></div>
         <div>Market cap<strong>${usd(mk.mcUsd)}</strong></div>
@@ -1002,7 +1005,7 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
     const d = await getJSON('/api/launchpads').catch(() => ({launchpads: []}));
     const rows = d.launchpads;
     openModal(`<h2 id="mTitle">Launchpads on <b>Elysium</b></h2><p>${rows.filter((p) => p.labelled).length - 1} labelled launchpads across ${(d.chain && d.chain.poolManagers || []).length} Uniswap v4 PoolManagers and a dozen V3 factories. Hooks marked unlabelled were found automatically; check them before trusting their pools.</p>
-      <div class="tscroll"><table><thead><tr><th>Launchpad</th><th>How it launches</th><th class="r">Launches 1h</th><th class="r">Tracked</th><th class="r">Volume</th><th class="r">Flagged</th></tr></thead><tbody>${rows.map((p) => `<tr data-pad="${esc(p.id)}"><td><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${padColor(p.id)};margin-right:6px"></i><b style="color:${p.labelled ? 'inherit' : 'var(--violet)'}">${esc(p.name)}</b>${p.site ? ` <a href="${esc(p.site)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">site</a>` : ''}</td><td class="addr">${esc(p.model)}${p.launchers && p.launchers.length ? `<br>launcher ${p.launchers.map((l) => short(l.address)).join(', ')}` : ''}</td><td class="r num">${p.launches1h}</td><td class="r num">${p.tracked}</td><td class="r num">${usd(p.vol24hUsd)}</td><td class="r num">${p.flagged || ''}</td></tr>`).join('')}</tbody></table></div>
+      <div class="tscroll"><table><thead><tr><th>Launchpad</th><th>How it launches</th><th class="r">Launches 1h</th><th class="r">Tracked</th><th class="r">Volume</th><th class="r">Flagged</th></tr></thead><tbody>${rows.map((p) => `<tr data-pad="${esc(p.id)}"><td><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${padColor(p.id)};margin-right:6px"></i><b style="color:${p.labelled ? 'inherit' : 'var(--hi)'}">${esc(p.name)}</b>${p.site ? ` <a href="${esc(p.site)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">site</a>` : ''}${p.offline ? ` <span class="poff" title="${esc(p.offline)}">⚠ offline</span>` : ''}</td><td class="addr">${esc(p.model)}${p.launchers && p.launchers.length ? `<br>launcher ${p.launchers.map((l) => short(l.address)).join(', ')}` : ''}</td><td class="r num">${p.launches1h}</td><td class="r num">${p.tracked}</td><td class="r num">${usd(p.vol24hUsd)}</td><td class="r num">${p.flagged || ''}</td></tr>`).join('')}</tbody></table></div>
       <p class="note">Missing a launchpad or spotted a wrong label? Add it with the <code>LAUNCHPADS_JSON</code> setting, no code change needed.</p>`);
     document.querySelectorAll('#mBody tr[data-pad]').forEach((r) => r.onclick = () => { S.padFilter = r.dataset.pad; $('#padFilter').value = r.dataset.pad; renderArrivals(); closeModal(); $('#hArr').scrollIntoView({behavior: 'smooth'}); });
   }
@@ -1029,19 +1032,21 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
   // ---------- holder pass + watchlist ----------
   const PASS = { get() { try { return JSON.parse(localStorage.getItem('hexwatch.pass') || 'null'); } catch (_) { return null; } }, set(v) { try { v ? localStorage.setItem('hexwatch.pass', JSON.stringify(v)) : localStorage.removeItem('hexwatch.pass'); } catch (_) {} } };
   const passHeader = () => { const p = PASS.get(); return p && p.pass ? {'x-hexwatch-pass': p.pass} : {}; };
-  // ---------- wallet: EIP-6963 discovery (MetaMask, Rabby, OKX, Coinbase…), falls back to window.ethereum
-  const WALLETS = new Map();
-  window.addEventListener('eip6963:announceProvider', (e) => { const d = e.detail; if (d && d.info && d.provider) WALLETS.set(d.info.uuid, d); });
-  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  // ---------- wallet: @wagmi/core (bundled in /vendor/wallet), loaded on first use
+  // injected wallets via EIP-6963 (MetaMask, Rabby, OKX, Phantom…), WalletConnect QR for mobile wallets, Coinbase Wallet
   const WAL = { get() { try { return JSON.parse(localStorage.getItem('hexwatch.wallet') || 'null'); } catch (_) { return null; } }, set(v) { try { v ? localStorage.setItem('hexwatch.wallet', JSON.stringify(v)) : localStorage.removeItem('hexwatch.wallet'); } catch (_) {} } };
-  let PROV = null;
-  const walletList = () => { const l = [...WALLETS.values()]; if (!l.length && window.ethereum) l.push({ info: { uuid: 'injected', name: window.ethereum.isMetaMask ? 'MetaMask' : window.ethereum.isRabby ? 'Rabby' : 'Browser wallet', icon: '' }, provider: window.ethereum }); return l; };
-  const provFor = (uuid) => { const w = walletList().find((x) => x.info.uuid === uuid) || walletList()[0]; return w ? w.provider : null; };
-  function watchProvider(pv) {
-    if (!pv || pv.__hx) return; pv.__hx = 1;
-    pv.on && pv.on('accountsChanged', (acc) => { const w = WAL.get(); const a = (acc && acc[0] || '').toLowerCase();
-      if (!a) { WAL.set(null); PASS.set(null); } else if (w && a !== w.address) { WAL.set({ ...w, address: a }); PASS.set(null); toast('Wallet changed. Verify again to use your pass.'); }
-      passBadge(); });
+  let W = null, wLoading = null;
+  function wallet() {
+    if (W) return Promise.resolve(W);
+    return wLoading || (wLoading = import('/vendor/wallet/wallet.js').then((m) => {
+      m.init({ projectId: ENV.WALLETCONNECT_PROJECT_ID || '', rpc: ENV.PUBLIC_RPC_URL || 'https://rpc.elysium.kinetiq.xyz', explorer: EXP, chainId: ENV.CHAIN_ID || 99901, name: ENV.BRAND_NAME || 'Hexwatch' });
+      m.onAccount((a, prev) => {
+        if (a.status === 'connected' && a.address) { const old = WAL.get(); if (old && old.address !== a.address) { PASS.set(null); toast('Wallet changed. Verify again to use your pass.'); } WAL.set({ address: a.address, name: a.wallet }); }
+        else if (a.status === 'disconnected') { WAL.set(null); PASS.set(null); }
+        passBadge();
+      });
+      W = m; return m;
+    }).catch((e) => { wLoading = null; throw e; }));
   }
   function passBadge() {
     const b = $('#bPass'), p = PASS.get(), w = WAL.get();
@@ -1049,48 +1054,47 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
     b.classList.toggle('pass-on', !!(p && p.tier)); b.classList.toggle('wal-on', !!w && !(p && p.tier));
   }
   async function refreshPass() { const p = PASS.get(); if (!p || !p.pass) return passBadge(); try { const r = await getJSON('/api/holder/me', {headers: passHeader()}); if (r.holder) PASS.set({...p, tier: r.tier, balance: r.balance, perks: r.perks}); else { PASS.set(null); toast('Your holder pass expired or your tier changed. Verify again.'); } } catch (_) {} passBadge(); }
-  // reconnect silently on load (no popup): eth_accounts only lists wallets the user already allowed
-  async function restoreWallet() { const w = WAL.get(); if (!w) return; await new Promise((r) => setTimeout(r, 300)); const pv = provFor(w.uuid); if (!pv) return;
-    try { const acc = await pv.request({ method: 'eth_accounts' }); const a = (acc && acc[0] || '').toLowerCase(); if (!a) { WAL.set(null); PASS.set(null); } else { PROV = pv; watchProvider(pv); if (a !== w.address) { WAL.set({ ...w, address: a }); PASS.set(null); } } } catch (_) {} passBadge(); }
-  async function connectWallet(uuid) {
-    const pv = provFor(uuid); if (!pv) return toast('No wallet found in this browser.');
+  // a wallet used before reconnects silently (no popup); a revoked one clears the pass
+  async function restoreWallet() {
+    if (!WAL.get()) return;
+    try { const m = await wallet(); await m.restore(); const a = m.account(); if (a.status !== 'connected') { WAL.set(null); PASS.set(null); } } catch (_) {}
+    passBadge();
+  }
+  async function connectWallet(uid) {
     try {
-      const [address] = await pv.request({ method: 'eth_requestAccounts' });
-      const w = walletList().find((x) => x.provider === pv);
-      WAL.set({ address: address.toLowerCase(), uuid: w ? w.info.uuid : 'injected', name: w ? w.info.name : 'wallet' }); PROV = pv; watchProvider(pv);
-      toast('Wallet connected: ' + short(address)); passBadge(); openPass();
-    } catch (e) { toast(e && e.code === 4001 ? 'Connection cancelled.' : (e.message || 'Could not connect.')); }
+      const m = await wallet(); $('#modal').classList.remove('on');   // the WalletConnect QR opens on top
+      const address = await m.connectWith(uid); const a = m.account();
+      WAL.set({ address: address.toLowerCase(), name: a.wallet }); toast('Wallet connected: ' + short(address)); passBadge(); openPass();
+    } catch (e) { openPass(); toast(/reject|denied|cancel/i.test(e && (e.shortMessage || e.message) || '') ? 'Connection cancelled.' : (e.shortMessage || e.message || 'Could not connect.')); }
   }
   async function addElysium() {
-    const pv = PROV || provFor((WAL.get() || {}).uuid); if (!pv) return toast('Connect a wallet first.');
-    const chainId = '0x' + Number(ENV.CHAIN_ID || 99901).toString(16);
-    try { await pv.request({ method: 'wallet_switchEthereumChain', params: [{ chainId }] }); toast('Wallet is on Elysium.'); }
-    catch (e) { if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ''))) {
-      try { await pv.request({ method: 'wallet_addEthereumChain', params: [{ chainId, chainName: 'Elysium', nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 }, rpcUrls: [ENV.PUBLIC_RPC_URL || 'https://rpc.elysium.kinetiq.xyz'], blockExplorerUrls: [EXP] }] }); toast('Elysium added to your wallet.'); } catch (e2) { toast(e2.code === 4001 ? 'Cancelled.' : (e2.message || 'Could not add Elysium.')); } }
-      else toast(e.code === 4001 ? 'Cancelled.' : (e.message || 'Could not switch network.')); }
+    try { const m = await wallet(); await m.toElysium(); toast('Wallet is on Elysium.'); }
+    catch (e) { toast(/reject|denied|cancel/i.test(e && (e.shortMessage || e.message) || '') ? 'Cancelled.' : (e.shortMessage || e.message || 'Could not switch network.')); }
   }
   async function signIn() {
-    const w = WAL.get(), pv = PROV || provFor(w && w.uuid); if (!w || !pv) return openPass();
+    const w = WAL.get(); if (!w) return openPass();
     try {
-      const address = w.address;
+      const m = await wallet(), address = w.address;
       const ch = await getJSON('/api/holder/challenge?address=' + address);
-      const msgHex = '0x' + Array.from(new TextEncoder().encode(ch.message)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      const signature = await pv.request({method: 'personal_sign', params: [msgHex, address]});
+      const signature = await m.sign(ch.message);
       const j = await getJSON('/api/holder/verify', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({address, nonce: ch.nonce, signature})});
       if (!j.holder) { PASS.set(null); toast(`${short(address)} holds ${fmt(j.balance)} tokens, not enough for a tier yet.`); }
       else { PASS.set({pass: j.pass, address: j.address, tier: j.tier, balance: j.balance, perks: j.perks}); toast('Holder pass active: ' + j.tier); }
       passBadge(); openPass();
-    } catch (e) { toast(e && e.code === 4001 ? 'Signature cancelled.' : (e.message || 'Verification failed.')); }
+    } catch (e) { toast(/reject|denied|cancel/i.test(e && (e.shortMessage || e.message) || '') ? 'Signature cancelled.' : (e.shortMessage || e.message || 'Verification failed.')); }
   }
-  function disconnect() { WAL.set(null); PASS.set(null); PROV = null; passBadge(); openPass(); toast('Disconnected. To remove the site completely, revoke it in your wallet settings.'); }
+  async function disconnect() { try { const m = await wallet(); await m.bye(); } catch (_) {} WAL.set(null); PASS.set(null); passBadge(); openPass(); toast('Disconnected.'); }
   async function openPass() {
     const info = await getJSON('/api/holder/info').catch(() => ({active: false, tiers: [], perks: {}}));
-    const p = PASS.get(), w = WAL.get(), list = walletList();
+    const p = PASS.get(), w = WAL.get();
+    let list = []; if (!w) { try { const rank = (x) => x.type === 'injected' ? 0 : x.id === 'walletConnect' ? 1 : 2; list = (await wallet()).list().sort((a, b) => rank(a) - rank(b)); } catch (e) { list = []; } }
     const tiers = info.tiers.map((t) => { const pk = info.perks[t.name] || {}, me = p && p.tier === t.name; return `<div class="hp-tier ${me ? 'me' : ''}"><b>${esc(t.name.charAt(0) + t.name.slice(1).toLowerCase())}</b>${me ? ' (you)' : ''}<div class="addr">Hold at least ${fmt(t.min)} tokens</div><ul><li>${pk.agentPerMinute} agent questions a minute</li><li>Deep rescan on demand</li><li>Watchlist of ${pk.watchlist} addresses</li></ul></div>`; }).join('');
     const here = encodeURIComponent(location.href), host = location.host + location.pathname;
     const mobileLinks = `<div class="wal-open"><span class="addr">No wallet in this browser. Open Hexwatch inside your wallet app:</span>
       <a class="b" href="https://metamask.app.link/dapp/${esc(host)}" rel="noopener">MetaMask</a><a class="b" href="okx://wallet/dapp/url?dappUrl=${here}" rel="noopener">OKX</a><a class="b" href="https://link.trustwallet.com/open_url?coin_id=60&url=${here}" rel="noopener">Trust</a><a class="b" href="https://go.cb-w.com/dapp?cb_url=${here}" rel="noopener">Coinbase</a></div>`;
-    const picker = list.length ? `<div class="wal-list">${list.map((x) => `<button class="b wal" data-w="${esc(x.info.uuid)}">${x.info.icon && /^data:image\//.test(x.info.icon) ? `<img src="${esc(x.info.icon)}" alt="">` : '<i></i>'}${esc(x.info.name)}</button>`).join('')}</div>` : mobileLinks;
+    const injectedN = list.filter((x) => x.type === 'injected').length;
+    const btn = (x) => `<button class="b wal" data-w="${esc(x.uid)}">${x.icon && /^(data:image\/|https:\/\/)/.test(x.icon) ? `<img src="${esc(x.icon)}" alt="">` : `<i class="wi-${esc(x.id)}"></i>`}${esc(x.id === 'walletConnect' ? 'WalletConnect (QR)' : x.name)}</button>`;
+    const picker = (list.length ? `<div class="wal-list">${list.map(btn).join('')}</div>` : '') + (!injectedN && !ENV.WALLETCONNECT_PROJECT_ID ? mobileLinks : '');
     let status;
     if (!w) status = `<h3>1. Connect your wallet</h3>${picker}`;
     else if (p && p.tier) status = `<div class="wal-row"><span><b class="ok">${esc(p.tier)}</b> · ${short(p.address)} · ${fmt(p.balance)} tokens</span><span><button class="b" id="hpNet">add Elysium</button> <button class="b" id="hpOut">disconnect</button></span></div>`;
