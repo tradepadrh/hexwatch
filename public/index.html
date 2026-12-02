@@ -262,6 +262,19 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-child{box-shadow:inset 2px 0 0 #3ddc97}
 .cells span.elig{color:#3ddc97;box-shadow:inset 0 0 0 1px rgba(61,220,151,.45)}
 .vlegend{display:flex;gap:12px;flex-wrap:wrap;color:var(--faint);font-size:11px}
+/* wallet + socials */
+.bar .soc{display:inline-flex;align-items:center;gap:6px}
+.bar .soc svg{width:13px;height:13px;fill:currentColor}
+.bar .soc[hidden]{display:none}
+#bPass.wal-on{border-color:var(--hi);color:var(--hi)}
+.wal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:8px 0 16px}
+.wal-list .wal{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;font-size:14px;text-align:left}
+.wal-list .wal img,.wal-list .wal i{width:24px;height:24px;flex:none}
+.wal-list .wal i{background:var(--or);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.wal-open{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 16px}.wal-open .addr{flex-basis:100%}
+.wal-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);padding:10px 12px;margin:10px 0}
+.wal-row .ok{color:var(--ok)}
+#footSoc a{color:var(--or)}
 /* tablet */
 @media (max-width:1100px){
   .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -316,7 +329,9 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
     <button class="b" data-open="launchpads">launchpads</button>
     <button class="b" data-open="daily">today</button>
     <button class="b" data-open="kit">api</button>
-    <button class="b" id="bPass">holder pass</button>
+    <a class="b soc" id="bX" href="#" target="_blank" rel="noopener" hidden aria-label="Hexwatch on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-7.6 8.7L23 22h-6.8l-5.3-6.9L4.8 22H1.7l8.1-9.3L1 2h7l4.8 6.3L18.9 2Zm-1.2 18h1.9L7.4 3.9H5.4L17.7 20Z"/></svg><span id="bXh">X</span></a>
+    <a class="b soc" id="bTg" href="#" target="_blank" rel="noopener" hidden>telegram</a>
+    <button class="b" id="bPass">connect wallet</button>
   </nav>
   </div>
 </header>
@@ -418,7 +433,7 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
 </section>
 </main>
 
-<div class="status"><span><i></i>elysium 99901 · hyperliquid L2 by kinetiq</span><span>source: rpc only · v4 PoolManagers ×6 · V3 factories ×13</span><span>observation, not advice · a low score does not mean safe</span></div>
+<div class="status"><span id="footSoc"></span><span><i></i>elysium 99901 · hyperliquid L2 by kinetiq</span><span>source: rpc only · v4 PoolManagers ×6 · V3 factories ×13</span><span>observation, not advice · a low score does not mean safe</span></div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sheet"><div class="mh"><span id="mHead">hexwatch</span><button class="x" id="mClose" aria-label="Close">×</button></div><div id="mBody"></div></div></div>
 <div class="tip" id="tip"></div>
@@ -483,6 +498,13 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
     S.hist.push(m.volume5mUsd || 0); if (S.hist.length > 48) S.hist.shift();
     const max = Math.max(1, ...S.hist);
     $('#hist').innerHTML = S.hist.map((v) => `<i style="height:${Math.max(2, v / max * 100)}%" title="${usd(v)} in 5 min"></i>`).join('');
+  }
+  function renderSocial() {
+    const x = /^https:\/\//.test(ENV.PROJECT_X || '') ? ENV.PROJECT_X : '', tg = /^https:\/\//.test(ENV.TELEGRAM_URL || '') ? ENV.TELEGRAM_URL : '';
+    const handle = (x.match(/(?:x|twitter)\.com\/([A-Za-z0-9_]+)/) || [])[1];
+    const bx = $('#bX'); bx.hidden = !x; if (x) { bx.href = x; $('#bXh').textContent = handle ? '@' + handle : 'X'; }
+    const bt = $('#bTg'); bt.hidden = !tg; if (tg) bt.href = tg;
+    $('#footSoc').innerHTML = [x && `<a href="${esc(x)}" target="_blank" rel="noopener">${handle ? '@' + esc(handle) : 'X'} on X</a>`, tg && `<a href="${esc(tg)}" target="_blank" rel="noopener">Telegram</a>`].filter(Boolean).join(' · ') || '';
   }
   function renderCA() {
     const el = $('#caStrip'); if (!ENV.PROJECT_NAME) return; el.hidden = false;
@@ -915,7 +937,7 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
     });
     es.addEventListener('ticks', (m) => onTicks(JSON.parse(m.data)));
     // settings changed from /admin (new CA, links): apply without a reload
-    es.addEventListener('config', (m) => { Object.assign(ENV, JSON.parse(m.data)); renderCA(); });
+    es.addEventListener('config', (m) => { Object.assign(ENV, JSON.parse(m.data)); renderCA(); renderSocial(); });
     es.addEventListener('meta', (m) => { const x = JSON.parse(m.data); for (const t of [S.byToken.get(x.token), ...S.tokens.filter((t) => t.token === x.token), ...S.top.filter((t) => t.token === x.token)]) if (t) { t.sym = x.sym; t.name = x.name; } });
     es.addEventListener('scan', (m) => { const s = JSON.parse(m.data), t = S.byToken.get(s.token); dispatch('judge', s.score >= 50); if ((s.signals || []).some((x) => /SELL BLOCKED|HOOK TAX|UNLABELLED HOOK/.test(x))) setTimeout(() => dispatch('auditor', true), 400); if (t) { t.threat = s; renderArrivals(); renderCounts(); } });
   }
@@ -1007,31 +1029,80 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
   // ---------- holder pass + watchlist ----------
   const PASS = { get() { try { return JSON.parse(localStorage.getItem('hexwatch.pass') || 'null'); } catch (_) { return null; } }, set(v) { try { v ? localStorage.setItem('hexwatch.pass', JSON.stringify(v)) : localStorage.removeItem('hexwatch.pass'); } catch (_) {} } };
   const passHeader = () => { const p = PASS.get(); return p && p.pass ? {'x-hexwatch-pass': p.pass} : {}; };
-  function passBadge() { const b = $('#bPass'), p = PASS.get(); b.textContent = p && p.tier ? p.tier.toLowerCase() + ' pass' : 'holder pass'; b.classList.toggle('pass-on', !!(p && p.tier)); }
+  // ---------- wallet: EIP-6963 discovery (MetaMask, Rabby, OKX, Coinbase…), falls back to window.ethereum
+  const WALLETS = new Map();
+  window.addEventListener('eip6963:announceProvider', (e) => { const d = e.detail; if (d && d.info && d.provider) WALLETS.set(d.info.uuid, d); });
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  const WAL = { get() { try { return JSON.parse(localStorage.getItem('hexwatch.wallet') || 'null'); } catch (_) { return null; } }, set(v) { try { v ? localStorage.setItem('hexwatch.wallet', JSON.stringify(v)) : localStorage.removeItem('hexwatch.wallet'); } catch (_) {} } };
+  let PROV = null;
+  const walletList = () => { const l = [...WALLETS.values()]; if (!l.length && window.ethereum) l.push({ info: { uuid: 'injected', name: window.ethereum.isMetaMask ? 'MetaMask' : window.ethereum.isRabby ? 'Rabby' : 'Browser wallet', icon: '' }, provider: window.ethereum }); return l; };
+  const provFor = (uuid) => { const w = walletList().find((x) => x.info.uuid === uuid) || walletList()[0]; return w ? w.provider : null; };
+  function watchProvider(pv) {
+    if (!pv || pv.__hx) return; pv.__hx = 1;
+    pv.on && pv.on('accountsChanged', (acc) => { const w = WAL.get(); const a = (acc && acc[0] || '').toLowerCase();
+      if (!a) { WAL.set(null); PASS.set(null); } else if (w && a !== w.address) { WAL.set({ ...w, address: a }); PASS.set(null); toast('Wallet changed. Verify again to use your pass.'); }
+      passBadge(); });
+  }
+  function passBadge() {
+    const b = $('#bPass'), p = PASS.get(), w = WAL.get();
+    b.textContent = p && p.tier ? `${p.tier.toLowerCase()} · ${short(p.address)}` : w ? short(w.address) : 'connect wallet';
+    b.classList.toggle('pass-on', !!(p && p.tier)); b.classList.toggle('wal-on', !!w && !(p && p.tier));
+  }
   async function refreshPass() { const p = PASS.get(); if (!p || !p.pass) return passBadge(); try { const r = await getJSON('/api/holder/me', {headers: passHeader()}); if (r.holder) PASS.set({...p, tier: r.tier, balance: r.balance, perks: r.perks}); else { PASS.set(null); toast('Your holder pass expired or your tier changed. Verify again.'); } } catch (_) {} passBadge(); }
-  async function signIn() {
-    const eth = window.ethereum; if (!eth) return toast('No wallet found. Open this page in a wallet browser or install a wallet extension.');
+  // reconnect silently on load (no popup): eth_accounts only lists wallets the user already allowed
+  async function restoreWallet() { const w = WAL.get(); if (!w) return; await new Promise((r) => setTimeout(r, 300)); const pv = provFor(w.uuid); if (!pv) return;
+    try { const acc = await pv.request({ method: 'eth_accounts' }); const a = (acc && acc[0] || '').toLowerCase(); if (!a) { WAL.set(null); PASS.set(null); } else { PROV = pv; watchProvider(pv); if (a !== w.address) { WAL.set({ ...w, address: a }); PASS.set(null); } } } catch (_) {} passBadge(); }
+  async function connectWallet(uuid) {
+    const pv = provFor(uuid); if (!pv) return toast('No wallet found in this browser.');
     try {
-      const [address] = await eth.request({method: 'eth_requestAccounts'});
+      const [address] = await pv.request({ method: 'eth_requestAccounts' });
+      const w = walletList().find((x) => x.provider === pv);
+      WAL.set({ address: address.toLowerCase(), uuid: w ? w.info.uuid : 'injected', name: w ? w.info.name : 'wallet' }); PROV = pv; watchProvider(pv);
+      toast('Wallet connected: ' + short(address)); passBadge(); openPass();
+    } catch (e) { toast(e && e.code === 4001 ? 'Connection cancelled.' : (e.message || 'Could not connect.')); }
+  }
+  async function addElysium() {
+    const pv = PROV || provFor((WAL.get() || {}).uuid); if (!pv) return toast('Connect a wallet first.');
+    const chainId = '0x' + Number(ENV.CHAIN_ID || 99901).toString(16);
+    try { await pv.request({ method: 'wallet_switchEthereumChain', params: [{ chainId }] }); toast('Wallet is on Elysium.'); }
+    catch (e) { if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ''))) {
+      try { await pv.request({ method: 'wallet_addEthereumChain', params: [{ chainId, chainName: 'Elysium', nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 }, rpcUrls: [ENV.PUBLIC_RPC_URL || 'https://rpc.elysium.kinetiq.xyz'], blockExplorerUrls: [EXP] }] }); toast('Elysium added to your wallet.'); } catch (e2) { toast(e2.code === 4001 ? 'Cancelled.' : (e2.message || 'Could not add Elysium.')); } }
+      else toast(e.code === 4001 ? 'Cancelled.' : (e.message || 'Could not switch network.')); }
+  }
+  async function signIn() {
+    const w = WAL.get(), pv = PROV || provFor(w && w.uuid); if (!w || !pv) return openPass();
+    try {
+      const address = w.address;
       const ch = await getJSON('/api/holder/challenge?address=' + address);
       const msgHex = '0x' + Array.from(new TextEncoder().encode(ch.message)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      const signature = await eth.request({method: 'personal_sign', params: [msgHex, address]});
+      const signature = await pv.request({method: 'personal_sign', params: [msgHex, address]});
       const j = await getJSON('/api/holder/verify', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({address, nonce: ch.nonce, signature})});
       if (!j.holder) { PASS.set(null); toast(`${short(address)} holds ${fmt(j.balance)} tokens, not enough for a tier yet.`); }
       else { PASS.set({pass: j.pass, address: j.address, tier: j.tier, balance: j.balance, perks: j.perks}); toast('Holder pass active: ' + j.tier); }
       passBadge(); openPass();
     } catch (e) { toast(e && e.code === 4001 ? 'Signature cancelled.' : (e.message || 'Verification failed.')); }
   }
+  function disconnect() { WAL.set(null); PASS.set(null); PROV = null; passBadge(); openPass(); toast('Disconnected. To remove the site completely, revoke it in your wallet settings.'); }
   async function openPass() {
     const info = await getJSON('/api/holder/info').catch(() => ({active: false, tiers: [], perks: {}}));
-    const p = PASS.get();
+    const p = PASS.get(), w = WAL.get(), list = walletList();
     const tiers = info.tiers.map((t) => { const pk = info.perks[t.name] || {}, me = p && p.tier === t.name; return `<div class="hp-tier ${me ? 'me' : ''}"><b>${esc(t.name.charAt(0) + t.name.slice(1).toLowerCase())}</b>${me ? ' (you)' : ''}<div class="addr">Hold at least ${fmt(t.min)} tokens</div><ul><li>${pk.agentPerMinute} agent questions a minute</li><li>Deep rescan on demand</li><li>Watchlist of ${pk.watchlist} addresses</li></ul></div>`; }).join('');
-    const status = !info.active ? `<p class="note">Holder pass switches on when the token launches. Perks unlock automatically for holders.</p>` : p && p.tier ? `<p><b>${esc(p.tier)}</b> · ${short(p.address)} · ${fmt(p.balance)} tokens <button class="b" id="hpOut">Sign out</button></p>` : `<button class="b fill" id="hpIn">Verify holdings with a free signature</button>`;
-    openModal(`<h2 id="mTitle">Hold the token, <b>unlock the observatory</b></h2><p>Holders verify by signing a message. It never sends a transaction, approves tokens or moves funds. Your tier follows your balance and is re-checked every 10 minutes.</p>${status}<div class="hp-grid">${tiers}</div>
-      ${p && p.tier ? `<h3>Watchlist</h3><p class="addr">The server watches these around the clock, even with this tab closed: whale moves, creator sells, wallet trades, new launches by a wallet and threat-score jumps.</p><form class="wf" id="wf"><input id="wIn" placeholder="Token or wallet address" spellcheck="false"><button class="b">Add</button></form><div class="wl" id="wl"></div><div id="wTg"></div><h3>Recent alerts</h3><ul class="feed" id="wAl"></ul>` : ''}
+    const here = encodeURIComponent(location.href), host = location.host + location.pathname;
+    const mobileLinks = `<div class="wal-open"><span class="addr">No wallet in this browser. Open Hexwatch inside your wallet app:</span>
+      <a class="b" href="https://metamask.app.link/dapp/${esc(host)}" rel="noopener">MetaMask</a><a class="b" href="okx://wallet/dapp/url?dappUrl=${here}" rel="noopener">OKX</a><a class="b" href="https://link.trustwallet.com/open_url?coin_id=60&url=${here}" rel="noopener">Trust</a><a class="b" href="https://go.cb-w.com/dapp?cb_url=${here}" rel="noopener">Coinbase</a></div>`;
+    const picker = list.length ? `<div class="wal-list">${list.map((x) => `<button class="b wal" data-w="${esc(x.info.uuid)}">${x.info.icon && /^data:image\//.test(x.info.icon) ? `<img src="${esc(x.info.icon)}" alt="">` : '<i></i>'}${esc(x.info.name)}</button>`).join('')}</div>` : mobileLinks;
+    let status;
+    if (!w) status = `<h3>1. Connect your wallet</h3>${picker}`;
+    else if (p && p.tier) status = `<div class="wal-row"><span><b class="ok">${esc(p.tier)}</b> · ${short(p.address)} · ${fmt(p.balance)} tokens</span><span><button class="b" id="hpNet">add Elysium</button> <button class="b" id="hpOut">disconnect</button></span></div>`;
+    else status = `<div class="wal-row"><span>Connected: <b>${short(w.address)}</b> <span class="addr">via ${esc(w.name || 'wallet')}</span></span><span><button class="b" id="hpNet">add Elysium</button> <button class="b" id="hpOut">disconnect</button></span></div>` +
+      (info.active ? `<h3>2. Verify your holdings</h3><p class="addr">One free signature proves the wallet is yours. No transaction, no approval, no gas.</p><button class="b fill" id="hpIn">Verify with a signature</button>` : `<p class="note">Holder pass switches on when the token launches. Your wallet is saved here, so verifying then takes one signature.</p>`);
+    openModal(`<h2 id="mTitle">Hold the token, <b>unlock the observatory</b></h2><p>Connect a wallet, then verify by signing a message. It never sends a transaction, approves tokens or moves funds. Your tier follows your balance and is re-checked every 10 minutes.</p>${status}<div class="hp-grid">${tiers}</div>
+      ${p && p.tier ? `<h3>Watchlist</h3><p class="addr">The server watches these around the clock, even with this tab closed: whale moves, creator sells, wallet trades, new launches by a wallet and threat-score jumps.</p><form class="wf" id="wf"><input id="wIn" placeholder="Token or wallet address" spellcheck="false"><button class="b fill">watch</button></form><div class="wl" id="wl"></div><div id="wTg"></div>` : ''}
       <p class="addr">Perks are product features, not financial returns. Not financial advice.</p>`);
+    document.querySelectorAll('#mBody [data-w]').forEach((x) => x.onclick = () => connectWallet(x.dataset.w));
     const i = $('#hpIn'); if (i) i.onclick = signIn;
-    const o = $('#hpOut'); if (o) o.onclick = () => { PASS.set(null); passBadge(); openPass(); };
+    const o = $('#hpOut'); if (o) o.onclick = disconnect;
+    const n = $('#hpNet'); if (n) n.onclick = addElysium;
     if (p && p.tier) loadWatch();
   }
   async function loadWatch() {
@@ -1108,7 +1179,7 @@ tr.danger td:first-child{box-shadow:inset 2px 0 0 #ff2e4d} tr.elig td:first-chil
   addEventListener('resize', () => { graphResize(); graphDraw(performance.now()); });
   const tickClock = () => { $('#clock').textContent = new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 19); };
 
-  graphResize(); renderCA(); passBadge(); refreshPass(); renderStep(); tickClock();
+  graphResize(); renderCA(); passBadge(); refreshPass(); restoreWallet(); renderSocial(); renderStep(); tickClock();
   loadState().then(() => { renderRadar(); route(); graphResize(); });
   connect();
   setInterval(loadState, 20000); setInterval(renderRadar, 12000); setInterval(tickClock, 1000);
