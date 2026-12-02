@@ -215,7 +215,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 .pipe .chain span{color:var(--faint);margin-left:10px}.pipe .chain span::before{content:"› ";color:var(--line-2)}
 .pipe .chain span.on{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .graph{min-height:0}
-.graph .cv{min-height:0;height:clamp(560px,62vw,720px);flex:none}
+.graph .cv{min-height:0;height:clamp(700px,68vw,860px);flex:none}
 .panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
 .panels .p{overflow:hidden}
 .panels .wide{grid-column:span 2}
@@ -236,6 +236,24 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 .askp .sugg{grid-column:2;grid-row:2;margin:0}
 .askp .mode{grid-column:1 / -1}
 .status{margin-top:30px;justify-content:center}
+/* header card (identity + stat cells) */
+.hcard{position:relative;display:grid;grid-template-columns:minmax(250px,1.3fr) minmax(0,4fr);border:1px solid rgba(255,106,26,.4);background:linear-gradient(180deg,rgba(22,27,33,.92),rgba(13,16,20,.92));box-shadow:0 0 26px rgba(255,106,26,.1)}
+.hcard::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:linear-gradient(90deg,var(--or),#ffb27a 30%,var(--hi) 62%,var(--bad))}
+.hid{display:flex;align-items:center;gap:12px;padding:16px 18px;border-right:1px solid rgba(255,106,26,.22)}
+.hlogo{width:46px;height:46px;flex:none;display:grid;place-items:center;background:#0b0e12;border:1px solid rgba(255,106,26,.45)}
+.hlogo svg{width:34px;height:34px;filter:drop-shadow(0 0 6px var(--glow))}
+.hero h1{white-space:nowrap;font:800 19px/1.1 var(--sans);letter-spacing:-.01em;text-shadow:none;margin:0}
+.hero h1 span{color:var(--faint);font-weight:500}
+.hero .tag{margin:5px 0 0;font-size:11.5px;color:var(--ok)}
+.okdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-right:6px;vertical-align:1px}
+.hcard .stats{margin:0;gap:0;grid-template-columns:repeat(6,minmax(0,1fr))}
+.hcard .stats div{padding:14px 16px;border-left:1px solid rgba(255,106,26,.16);min-width:0}
+.hcard .stats div:first-child{border-left:0}
+.hcard .stats span{font-size:10px}
+.hcard .stats b{font-size:clamp(19px,2.1vw,27px);margin-top:6px}
+.hcard .stats em{display:block;font-style:normal;color:var(--faint);font-size:10.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1100px){.hcard{grid-template-columns:minmax(0,1fr)}.hid{border-right:0;border-bottom:1px solid rgba(255,106,26,.22)}.hcard .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.hcard .stats div:nth-child(4){border-left:0}.hcard .stats div:nth-child(n+4){border-top:1px solid rgba(255,106,26,.16)}}
+@media (max-width:700px){.hcard .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hcard .stats div{padding:11px 12px}.hcard .stats div:nth-child(4){border-left:1px solid rgba(255,106,26,.16)}.hcard .stats div:nth-child(odd){border-left:0}.hcard .stats div:nth-child(n+3){border-top:1px solid rgba(255,106,26,.16)}.hid{padding:12px}}
 /* tablet */
 @media (max-width:1100px){
   .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -260,7 +278,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
   .search .inp{font-size:16px}
   .search .b{padding:0 16px}
   .pipe{font-size:10.5px}.pipe .chain{display:none}
-  .graph .cv{height:640px}
+  .graph .cv{height:780px}
   .panels{grid-template-columns:minmax(0,1fr)}
   .panels .wide{grid-column:auto}
   .pads{grid-template-columns:minmax(0,1fr)}
@@ -298,15 +316,20 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 
 <main>
 <section class="hero wrap" aria-labelledby="hTitle">
-  <h1 id="hTitle"><!--BRAND_NAME-->HEXWATCH<!--/BRAND_NAME--> <span>// <!--BRAND_SUB-->ELYSIUM<!--/BRAND_SUB--></span></h1>
-  <p class="tag">every launch on every launchpad <i>·</i> each token scored the moment it lands <i>·</i> read straight from the chain</p>
-  <div class="stats num">
-    <div><span>clock utc+7</span><b id="clock">–</b></div>
-    <div><span>launches seen</span><b id="cLaunch">0</b></div>
-    <div><span>volume 24h</span><b id="cVol">–</b></div>
-    <div><span>pads active</span><b id="cPads">–</b></div>
-    <div><span>pools</span><b id="cPools">–</b></div>
-    <div><span>hype</span><b id="nHype">–</b></div>
+  <div class="hcard">
+    <div class="hid">
+      <div class="hlogo" aria-hidden="true"><svg viewBox="0 0 200 200" aria-hidden="true"><polygon points="100.00,12.00 176.21,56.00 176.21,144.00 100.00,188.00 23.79,144.00 23.79,56.00" fill="#12161b"></polygon><path d="M100.00,12.00 L132.82,92.73 M176.21,56.00 L122.71,124.79 M176.21,144.00 L89.89,132.06 M100.00,188.00 L67.18,107.27 M23.79,144.00 L77.29,75.21 M23.79,56.00 L110.11,67.94" stroke="#ff6a1a" stroke-width="9.32" stroke-linecap="round" fill="none"></path><polygon points="110.11,67.94 132.82,92.73 122.71,124.79 89.89,132.06 67.18,107.27 77.29,75.21" fill="#0b0e12" stroke="#ff6a1a" stroke-width="5.76" stroke-linejoin="round"></polygon><circle cx="100" cy="100" r="12.84" fill="#55d6ff"></circle><polygon points="100.00,12.00 176.21,56.00 176.21,144.00 100.00,188.00 23.79,144.00 23.79,56.00" fill="none" stroke="#ff6a1a" stroke-width="15.08" stroke-linejoin="round"></polygon></svg></div>
+      <div><h1 id="hTitle"><!--BRAND_NAME-->HEXWATCH<!--/BRAND_NAME--> <span>// <!--BRAND_SUB-->ELYSIUM<!--/BRAND_SUB--></span></h1>
+      <p class="tag"><span class="okdot"></span>live · crew at work</p></div>
+    </div>
+    <div class="stats num">
+      <div><span>launches seen</span><b id="cLaunch">0</b><em>since start</em></div>
+      <div><span>volume 24h</span><b id="cVol">–</b><em>all launchpads</em></div>
+      <div><span>pads active</span><b id="cPads">–</b><em>with launches</em></div>
+      <div><span>pools</span><b id="cPools">–</b><em>being priced</em></div>
+      <div><span>hype</span><b id="nHype">–</b><em>usd</em></div>
+      <div><span>clock</span><b id="clock">–</b><em>utc+7</em></div>
+    </div>
   </div>
   <div class="sub num">
     <span><span class="k">block</span> <b id="nBlock">–</b></span>
@@ -531,7 +554,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     if (!G.w) return;
     const w = G.w, h = G.h, compact = w < 400;
     const pads = S.pads.filter((p) => p.tracked > 0).slice(0, 16);
-    const cols = compact ? 2 : w < 560 ? 3 : w < 760 ? 4 : 5, rowH = 15.5, avail = h > 480 && w >= 360 ? h * 0.64 : h - 44, maxRows = Math.max(6, Math.floor(avail / rowH));
+    const cols = compact ? 2 : w < 560 ? 3 : w < 760 ? 4 : 5, rowH = 15.5, avail = h > 480 && w >= 360 ? h * (w >= 700 ? 0.42 : 0.5) : h - 44, maxRows = Math.max(6, Math.floor(avail / rowH));
     const list = S.tokens.slice(0, cols * maxRows), rowsN = Math.max(6, Math.ceil(list.length / cols));
     const x0 = compact ? 120 : Math.max(150, w * 0.28), colW = (w - x0 - 6) / cols, step = Math.min(19, avail / rowsN), y0 = Math.max(30, h - 12 - rowsN * step);
     G.toks = list.map((t, i) => { const c = Math.floor(i / rowsN), r = i % rowsN; return { t, x: x0 + c * colW, y: y0 + r * step, w: Math.min(colW - 6, 84), h: Math.min(13, step - 2) }; });
@@ -542,7 +565,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     // core zone: the space above the token grid, centred on the whole panel (hidden when there is no room)
     const zone = y0 - 34;
     if (zone >= 120 && w >= 320) {
-      const crewH = zone >= 210 ? 46 : 0, top = 44, bottom = 30 + zone - crewH - 6, hx0 = 10, hx1 = w - 10;
+      const crewH = zone >= 300 ? 40 : 0, top = 44, bottom = 30 + zone - crewH - 6, hx0 = 10, hx1 = w - 10;
       G.hub = { cx: w / 2, cy: (top + bottom) / 2, top, bottom, x0: hx0, x1: hx1, crewY: crewH ? 30 + zone - crewH + 16 : null };
       hiveLayout(G.hub);
     } else G.hub = null;
@@ -564,132 +587,177 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     const pads = S.pads.filter((p) => p.tracked || p.vol24hUsd).length, l1h = S.pads.reduce((a, p) => a + (p.launches1h || 0), 0);
     return { spm: S.stats && S.stats.swapsPerMin != null ? S.stats.swapsPerMin : 0, l1h, pads, pts: S.tokens.length, bps: S.stats && S.stats.bps };
   }
-  // the core: a hex hive. One cell per token, newest in the middle spiralling outward by age; spare cells are the
-  // empty comb. Colour = state: new (pulsing ice), swapped just now (flash), high risk (coral rim), critical (coral).
+  // the core: an orbit. Centre card = the judge; the ring of bars = the newest tokens (bar length = 24h volume,
+  // colour = state); the dust around it = swaps; the cards on the orbit = the busiest launchpads, wired to the core.
   function hiveLayout(H) {
-    const wd = H.x1 - H.x0, ht = H.bottom - H.top, want = Math.min(S.tokens.length || 60, 220);
-    let r = Math.sqrt((wd * ht * 0.62) / (Math.max(30, want) * 2.598)); r = Math.max(8, Math.min(24, r));
-    const SQ3 = Math.sqrt(3), cells = [], K = Math.ceil(Math.max(wd, ht) / (r * 1.5)) + 2;
-    const add = (q, rr, ring) => { const x = H.cx + r * SQ3 * (q + rr / 2), y = H.cy + r * 1.5 * rr; if (Math.abs(x - H.cx) <= wd / 2 - r * .9 && Math.abs(y - H.cy) <= ht / 2 - r * .9) cells.push({ x, y, ring, a: Math.atan2(y - H.cy, x - H.cx) }); };
-    add(0, 0, 0);
-    const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
-    for (let k = 1; k <= K; k++) { let q = -k, rr = k; for (let d = 0; d < 6; d++) for (let i = 0; i < k; i++) { add(q, rr, k); q += dirs[d][0]; rr += dirs[d][1]; } }
-    cells.sort((m, n) => m.ring - n.ring || m.a - n.a);
-    H.r = r; H.cells = cells;
+    const wd = H.x1 - H.x0, ht = H.bottom - H.top, narrow = wd < 560;
+    H.R = Math.max(38, Math.min(wd * (narrow ? .19 : .17), ht * (narrow ? .24 : .30)));     // ring radius
+    H.cardW = narrow ? 104 : 156; H.cardH = narrow ? 34 : 42;
+    H.ex = wd / 2 - H.cardW / 2 - 6; H.ey = ht / 2 - H.cardH / 2 - 4;      // orbit ellipse for the cards
+    H.dust = Array.from({ length: narrow ? 160 : 340 }, (_, i) => { const a = Math.random() * Math.PI * 2, rr = 1.12 + Math.pow(Math.random(), .7) * 1.25; return { a, rr, s: Math.random() < .12 ? 1.6 : 1, ph: Math.random() * 6.3 }; });
   }
   function hexPath(c, x, y, r) { c.beginPath(); for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; k ? c.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r) : c.moveTo(x + Math.cos(an) * r, y + Math.sin(an) * r); } c.closePath(); }
-  const CORE_CELLS = 19; // rings 0–2 are the core; tokens fill from ring 3 outward
-  G.glitch = [];
+  function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  G.padPing = {};
   function drawHub(c, now) {
-    const H = G.hub; if (!H || !H.cells) return;
-    const st = coreStats(), K = G.core, tnow = Date.now(), r = H.r, inner = r - 1.6, cx = H.cx, cy = H.cy, TAU = Math.PI * 2, t = reduce ? 0 : now / 1000;
+    const H = G.hub; if (!H || !H.R) return;
+    const st = coreStats(), K = G.core, tnow = Date.now(), cx = H.cx, cy = H.cy, R = H.R, TAU = Math.PI * 2, t = reduce ? 0 : now / 1000, narrow = H.x1 - H.x0 < 560;
     if (now - K.statusAt > 2600) K.status = 'idle'; K.heat *= 0.985;
-    const toks = S.tokens; let hot = 0, flagged = 0, fresh = 0, scoreSum = 0, scored = 0;
-    // HUD frame: corner brackets + edge rulers
+    // HUD corner brackets
     const fx0 = H.x0, fx1 = H.x1, fy0 = H.top - 2, fy1 = H.bottom + 2, bl = 14;
     c.strokeStyle = 'rgba(255,106,26,.6)'; c.lineWidth = 1.4; c.beginPath();
     for (const [x, y, dx, dy] of [[fx0, fy0, 1, 1], [fx1, fy0, -1, 1], [fx1, fy1, -1, -1], [fx0, fy1, 1, -1]]) { c.moveTo(x, y + dy * bl); c.lineTo(x, y); c.lineTo(x + dx * bl, y); }
     c.stroke();
-    c.strokeStyle = 'rgba(255,106,26,.25)'; c.lineWidth = 1; c.beginPath();
-    for (let x = fx0 + 20, k = 0; x < fx1 - 20; x += 12, k++) { const l = k % 5 === 0 ? 5 : 2.5; c.moveTo(x, fy0); c.lineTo(x, fy0 + l); c.moveTo(x, fy1); c.lineTo(x, fy1 - l); }
+    // soft glow behind the core
+    const g0 = c.createRadialGradient(cx, cy, R * .2, cx, cy, R * 2.4); g0.addColorStop(0, 'rgba(255,106,26,.10)'); g0.addColorStop(1, 'rgba(255,106,26,0)');
+    c.fillStyle = g0; c.fillRect(fx0, fy0, fx1 - fx0, fy1 - fy0);
+    // dust: swaps. It brightens while swaps are flowing
+    const swapGlow = Math.min(1, (st.spm || 0) / 60);
+    const spin = .07 + swapGlow * .12;
+    c.lineCap = 'round';
+    for (const d of H.dust) {
+      const a = d.a + (reduce ? 0 : t * spin / d.rr), x = cx + Math.cos(a) * R * d.rr * 1.55, y = cy + Math.sin(a) * R * d.rr;
+      if (y < fy0 + 6 || y > fy1 - 6 || x < fx0 + 6 || x > fx1 - 6) continue;
+      const tw = reduce ? .5 : (Math.sin(t * 2.4 + d.ph) + 1) / 2, al = .12 + .38 * tw * (.45 + swapGlow);
+      const a2 = a - (.05 + swapGlow * .05) / d.rr, x2 = cx + Math.cos(a2) * R * d.rr * 1.55, y2 = cy + Math.sin(a2) * R * d.rr;
+      c.strokeStyle = d.s > 1 ? `rgba(255,178,122,${al})` : `rgba(216,200,188,${al})`; c.lineWidth = d.s;
+      c.beginPath(); c.moveTo(x2, y2); c.lineTo(x, y); c.stroke();
+    }
+    c.lineCap = 'butt';
+    // orbit guides
+    c.strokeStyle = 'rgba(255,106,26,.16)'; c.lineWidth = 1; c.setLineDash([2, 6]);
+    c.beginPath(); c.ellipse(cx, cy, H.ex * .92, H.ey * .92, 0, 0, TAU); c.stroke();
+    c.beginPath(); c.ellipse(cx, cy, R * 1.7, R * 1.18, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+    // ring of bars: one bar per token, newest at the top going clockwise
+    const toks = S.tokens.slice(0, narrow ? 90 : 150), n = Math.max(toks.length, narrow ? 60 : 96);
+    const vmax = Math.max(1, ...toks.map((tk) => tk.vol24hUsd || 0));
+    let flagged = 0, fresh = 0, hot = 0, scoreSum = 0, scored = 0;
+    G.radarHit = [];
+    const r0 = R * 1.0, maxL = R * (narrow ? .42 : .5), bw = Math.max(1.5, Math.min(5, TAU * r0 / n * .62));
+    const rot = reduce ? 0 : t * .05, sweep = reduce ? -9 : (t * 1.1) % TAU;
+    if (!G.ringLen) G.ringLen = new Map();
+    // sweep: a soft wedge of light that circles the ring
+    if (!reduce && c.createConicGradient) {
+      const cg = c.createConicGradient(sweep - .9 - Math.PI / 2, cx, cy);
+      cg.addColorStop(0, 'rgba(255,122,42,0)'); cg.addColorStop(.14, 'rgba(255,122,42,.16)'); cg.addColorStop(.145, 'rgba(255,200,160,.35)'); cg.addColorStop(.15, 'rgba(255,122,42,0)'); cg.addColorStop(1, 'rgba(255,122,42,0)');
+      c.fillStyle = cg; c.beginPath(); c.arc(cx, cy, r0 + maxL + 14, 0, TAU); c.arc(cx, cy, r0 - 8, 0, TAU, true); c.fill();
+    }
+    for (let i = 0; i < n; i++) {
+      const tk = toks[i], a = -Math.PI / 2 + i / n * TAU + rot, ca = Math.cos(a), sa = Math.sin(a);
+      let da = ((a + Math.PI / 2 - sweep) % TAU + TAU) % TAU; da = da > Math.PI ? TAU - da : da;
+      const lit = reduce ? 0 : Math.max(0, 1 - da / .45), wave = reduce ? 0 : Math.sin(t * 2.2 - i * .35) * .5 + .5;
+      let len = 3 + wave * 3 + lit * 6, col = lit > .2 ? `rgba(255,150,90,${.4 + .5 * lit})` : 'rgba(90,72,60,.55)';
+      if (tk) {
+        const score = tk.threat ? tk.threat.score : null, isNew = tnow - Date.parse(tk.created) < 90000, fl = (G.flash.get(tk.token) || 0) > now;
+        if (score != null) { scoreSum += score; scored++; } if (score != null && score >= 50) flagged++; if (isNew) fresh++; if (fl) hot++;
+        let target = 5 + maxL * Math.sqrt((tk.vol24hUsd || 0) / vmax) * (.86 + .14 * wave) + lit * 8;
+        const sp = (G.spark && G.spark.get(tk.token)) || 0, kick = sp > now ? (sp - now) / 900 : 0;
+        target += kick * 14;
+        if (G.hover && G.hover.t === tk) target += 5;
+        const prev = G.ringLen.get(tk.token); len = prev == null ? target : prev + (target - prev) * .14; G.ringLen.set(tk.token, len);
+        col = score != null && score >= 75 ? '#ff2e4d' : score != null && score >= 50 ? '#ff7a8e' : lit > .2 ? '#ffd9c2' : '#c9b8ab';
+        if (isNew) col = '#55d6ff';
+        if (fl || kick > .5 || (G.hover && G.hover.t === tk)) col = '#ffffff';
+        if (kick > 0) { const d = r0 + len + (1 - kick) * 46; c.fillStyle = `rgba(255,214,180,${kick})`; c.beginPath(); c.arc(cx + ca * d, cy + sa * d, 1.6 + kick * 1.4, 0, TAU); c.fill(); }
+        const hx = cx + ca * (r0 + len / 2), hy = cy + sa * (r0 + len / 2), hs = Math.max(8, len / 2 + 4);
+        G.radarHit.push({ t: tk, x: hx - hs, y: hy - hs, w: hs * 2, h: hs * 2, bx: cx + ca * (r0 + len + 6), by: cy + sa * (r0 + len + 6) });
+      }
+      c.strokeStyle = col; c.lineWidth = bw; c.beginPath(); c.moveTo(cx + ca * r0, cy + sa * r0); c.lineTo(cx + ca * (r0 + len), cy + sa * (r0 + len)); c.stroke();
+    }
+    // inner ticks
+    c.strokeStyle = 'rgba(255,106,26,.35)'; c.lineWidth = 1; c.beginPath();
+    for (let k = 0; k < 72; k++) { const a = k / 72 * TAU + rot, l = k % 6 === 0 ? 5 : 2; c.moveTo(cx + Math.cos(a) * (r0 - 4), cy + Math.sin(a) * (r0 - 4)); c.lineTo(cx + Math.cos(a) * (r0 - 4 - l), cy + Math.sin(a) * (r0 - 4 - l)); }
     c.stroke();
-    // scan wave: a bright line with a trailing glow
-    const span = fx1 - fx0, waveX = reduce ? -999 : fx0 + ((now / 6) % (span + 500)) - 100;
-    if (waveX > fx0 && waveX < fx1) {
-      const wg = c.createLinearGradient(waveX - 90, 0, waveX, 0); wg.addColorStop(0, 'rgba(255,122,42,0)'); wg.addColorStop(1, 'rgba(255,122,42,.12)');
-      c.fillStyle = wg; c.fillRect(Math.max(fx0, waveX - 90), fy0, Math.min(90, waveX - fx0), fy1 - fy0);
-      c.fillStyle = 'rgba(219,242,249,.55)'; c.fillRect(waveX, fy0, 1.2, fy1 - fy0);
+    c.setLineDash([18, 10, 4, 10]); c.lineDashOffset = reduce ? 0 : -t * 22; c.strokeStyle = 'rgba(85,214,255,.32)';
+    c.beginPath(); c.arc(cx, cy, r0 - 14, 0, TAU); c.stroke();
+    c.setLineDash([3, 7]); c.lineDashOffset = reduce ? 0 : t * 30; c.strokeStyle = 'rgba(255,106,26,.4)';
+    c.beginPath(); c.arc(cx, cy, r0 + maxL + 20, 0, TAU); c.stroke();
+    c.setLineDash([]); c.lineDashOffset = 0;
+    // orbit cards: busiest launchpads + "you · scan"
+    const padsTop = S.pads.filter((p) => p.tracked > 0 && p.id !== 'dex').sort((a, b) => (b.vol24hUsd || 0) - (a.vol24hUsd || 0) || b.tracked - a.tracked).slice(0, narrow ? 5 : 9);
+    const slots = padsTop.length + 1, youSlot = Math.min(slots - 1, Math.round(slots / 2));
+    const cards = []; let pi = 0;
+    for (let k = 0; k < slots; k++) {
+      const a = -Math.PI / 2 + k / slots * TAU, x = cx + Math.cos(a) * H.ex - H.cardW / 2, y = cy + Math.sin(a) * H.ey - H.cardH / 2;
+      if (k === youSlot) cards.push({ you: true, a, x, y }); else cards.push({ p: padsTop[pi++], a, x, y });
     }
-    // glitches: a random cell flickers now and then
-    if (!reduce && Math.random() < 0.04) G.glitch.push({ i: CORE_CELLS + Math.floor(Math.random() * Math.max(1, H.cells.length - CORE_CELLS)), until: now + 120 + Math.random() * 160, dx: (Math.random() - .5) * 6 });
-    G.glitch = G.glitch.filter((g) => g.until > now);
-    const glitchOf = new Map(G.glitch.map((g) => [g.i, g]));
-    G.radarHit = []; const active = [];
-    c.font = `500 ${Math.max(8, Math.min(10.5, r * .5))}px "DM Mono", monospace`; c.textAlign = 'center';
-    H.cells.forEach((cell, i) => {
-      if (i < CORE_CELLS) return;
-      const tk = toks[i - CORE_CELLS], wv = Math.exp(-(((cell.x - waveX) / 50) ** 2)), gl = glitchOf.get(i), x = cell.x + (gl ? gl.dx : 0), y = cell.y;
-      if (!tk) { hexPath(c, x, y, inner); c.strokeStyle = gl ? 'rgba(85,214,255,.6)' : `rgba(255,106,26,${.07 + .35 * wv})`; c.lineWidth = 1; c.stroke(); if (wv > .3) { c.fillStyle = `rgba(255,122,42,${.07 * wv})`; c.fill(); } return; }
-      const age = tnow - Date.parse(tk.created), score = tk.threat ? tk.threat.score : null, isNew = age < 90000;
-      const crit = score != null && score >= 75, high = score != null && score >= 50, fl = (G.flash.get(tk.token) || 0) > now;
-      if (score != null) { scoreSum += score; scored++; }
-      if (high) flagged++; if (isNew) fresh++; if (fl) hot++;
-      let fill = '#14181d', stroke = '#4a2a16', ink = '#b8a89c', glow = null;
-      if (score != null && score < 25) { fill = '#171c21'; stroke = '#7a3f1a'; }
-      if (high) { fill = '#2a0a12'; stroke = '#ff2e4d'; ink = '#ff7a8e'; }
-      if (crit) { fill = '#ff2e4d'; stroke = '#ffb3c0'; ink = '#2a0410'; glow = 'rgba(255,46,77,.9)'; }
-      if (isNew) { const p = (Math.sin(now / 220 + i) + 1) / 2; fill = `rgba(85,214,255,${.35 + .4 * p})`; stroke = '#ffffff'; ink = '#0b0e12'; glow = 'rgba(255,122,42,.9)'; }
-      if (fl) { fill = '#d6f6ff'; stroke = '#ffffff'; ink = '#0b0e12'; glow = 'rgba(85,214,255,1)'; }
-      if (gl) { fill = 'rgba(255,106,26,.35)'; }
-      hexPath(c, x, y, inner);
-      if (glow) { c.shadowColor = glow; c.shadowBlur = 12; }
-      c.fillStyle = fill; c.fill(); c.shadowBlur = 0;
-      c.strokeStyle = stroke; c.lineWidth = G.hover && G.hover.t === tk ? 2.2 : 1; c.stroke();
-      // inner ring + risk bar
-      if (r >= 11) { hexPath(c, x, y, inner - 3); c.strokeStyle = 'rgba(255,106,26,.10)'; c.lineWidth = 1; c.stroke(); }
-      if (score != null && r >= 11) { const bw = r * 1.0, bx = x - bw / 2, by = y + r * .52; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(bx, by, bw, 2); c.fillStyle = high ? '#ff2e4d' : score >= 25 ? '#f2ece8' : '#3db787'; c.fillRect(bx, by, bw * score / 100, 2); }
-      if (wv > .2 && !fl && !isNew) { hexPath(c, x, y, inner); c.fillStyle = `rgba(85,214,255,${.2 * wv})`; c.fill(); }
-      if (r >= 15) { c.fillStyle = ink; c.fillText(String(tk.sym || '').slice(0, Math.max(3, Math.floor(r / 3.6))), x, y - (score != null ? 1 : -1)); }
-      if (isNew || fl || crit) active.push({ x, y, col: crit && !isNew && !fl ? '255,82,82' : '147,217,238' });
-      G.radarHit.push({ t: tk, x: cell.x - r * .85, y: cell.y - r * .85, w: r * 1.7, h: r * 1.7, cell, i });
-    });
-    c.textAlign = 'left';
-    // circuit traces: core → active cells, with packets running along them
-    const CR = r * 2.55;
-    active.slice(0, 14).forEach((o, k) => {
-      const an = Math.atan2(o.y - cy, o.x - cx), sx = cx + Math.cos(an) * CR, sy = cy + Math.sin(an) * CR;
-      const ex = (sx + o.x) / 2 + (Math.abs(o.x - cx) > Math.abs(o.y - cy) ? 0 : (o.x - sx) / 2), ey = Math.abs(o.x - cx) > Math.abs(o.y - cy) ? sy : (sy + o.y) / 2;
-      c.strokeStyle = `rgba(${o.col},.35)`; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(o.x, o.y); c.stroke();
-      if (!reduce) { const q = ((now / 900) + k * .17) % 1, d1 = Math.hypot(ex - sx, ey - sy), d2 = Math.hypot(o.x - ex, o.y - ey), dd = q * (d1 + d2);
-        const [px, py] = dd < d1 ? [sx + (ex - sx) * dd / d1, sy + (ey - sy) * dd / d1] : [ex + (o.x - ex) * (dd - d1) / d2, ey + (o.y - ey) * (dd - d1) / d2];
-        c.fillStyle = `rgb(${o.col})`; c.shadowColor = `rgb(${o.col})`; c.shadowBlur = 8; c.fillRect(px - 1.5, py - 1.5, 3, 3); c.shadowBlur = 0; }
-    });
-    // the core
+    G.orbitPads = [];
+    c.textBaseline = 'middle';
+    for (const cd of cards) {
+      const mx = cd.x + H.cardW / 2, my = cd.y + H.cardH / 2, an = Math.atan2(my - cy, mx - cx);
+      const sx = cx + Math.cos(an) * (R * 1.62), sy = cy + Math.sin(an) * (R * 1.62);
+      const live = cd.p && ((G.padPing[cd.p.id] || 0) > now || cd.p.launches5m > 0);
+      // wire: curved line from the ring to the card, with a packet while the pad is busy
+      const qx = (sx + mx) / 2 + (my - sy) * .18, qy = (sy + my) / 2 - (mx - sx) * .18;
+      c.strokeStyle = cd.you ? 'rgba(242,236,232,.35)' : live ? 'rgba(255,122,42,.7)' : 'rgba(255,106,26,.22)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(qx, qy, mx, my); c.stroke();
+      if (live && !reduce) { const q = (now / 1100 + cd.a) % 1, u = 1 - q, px = u * u * mx + 2 * u * q * qx + q * q * sx, py = u * u * my + 2 * u * q * qy + q * q * sy; c.fillStyle = '#ffb27a'; c.shadowColor = '#ff7a2a'; c.shadowBlur = 8; c.fillRect(px - 1.5, py - 1.5, 3, 3); c.shadowBlur = 0; }
+      // card
+      const W = H.cardW, Hh = H.cardH, dim = cd.p && S.padFilter !== 'all' && S.padFilter !== cd.p.id;
+      rrect(c, cd.x, cd.y, W, Hh, 5);
+      c.fillStyle = cd.you ? '#f2ece8' : '#12161b'; c.fill();
+      c.strokeStyle = cd.you ? '#ffffff' : live ? '#ff6a1a' : dim ? '#2a2018' : '#4a2a16'; c.lineWidth = live ? 1.4 : 1; c.stroke();
+      if (live) { c.shadowColor = 'rgba(255,106,26,.6)'; c.shadowBlur = 10; c.stroke(); c.shadowBlur = 0; }
+      const ix = cd.x + (narrow ? 13 : 17), iy = cd.y + Hh / 2, ir = narrow ? 8 : 10;
+      c.beginPath(); c.arc(ix, iy, ir, 0, TAU); c.fillStyle = cd.you ? '#0b0e12' : '#0b0e12'; c.fill(); c.strokeStyle = cd.you ? '#0b0e12' : live ? '#55d6ff' : '#ff6a1a'; c.lineWidth = 1.6; c.stroke();
+      c.fillStyle = cd.you ? '#f2ece8' : live ? '#55d6ff' : '#ff6a1a'; c.font = `700 ${narrow ? 8 : 9.5}px "DM Mono", monospace`; c.textAlign = 'center';
+      c.fillText(cd.you ? '>' : cd.p.name.slice(0, 1).toUpperCase(), ix, iy + .5); c.textAlign = 'left';
+      const tx = ix + ir + 6, tw = W - (tx - cd.x) - 6;
+      if (!narrow) { c.font = '500 8.5px "DM Mono", monospace'; c.fillStyle = cd.you ? '#7a5a40' : '#ff8a3d'; c.fillText(cd.you ? 'YOU' : cd.p.labelled === false ? 'HOOK' : 'LAUNCHPAD', tx, cd.y + 11); }
+      c.font = `700 ${narrow ? 10.5 : 12}px "DM Sans", sans-serif`; c.fillStyle = cd.you ? '#0b0e12' : dim ? '#6a5a50' : '#f2ece8';
+      let nm = cd.you ? 'scan a token' : cd.p.name; while (nm.length > 3 && c.measureText(nm).width > tw) nm = nm.slice(0, -1);
+      c.fillText(nm, tx, cd.y + (narrow ? Hh / 2 - 5 : Hh / 2 + 1));
+      c.font = `400 ${narrow ? 8.5 : 9.5}px "DM Mono", monospace`; c.fillStyle = cd.you ? '#5a4a40' : '#8a7a70';
+      let sub = cd.you ? 'paste a CA above' : narrow ? usd(cd.p.vol24hUsd) : `${cd.p.tracked} launched · ${usd(cd.p.vol24hUsd)}`;
+      if (!cd.you && !narrow && c.measureText(sub).width > tw) sub = `${cd.p.tracked} · ${usd(cd.p.vol24hUsd)}`;
+      while (sub.length > 3 && c.measureText(sub).width > tw) sub = sub.slice(0, -1);
+      c.fillText(sub, tx, cd.y + Hh - (narrow ? 8 : 9));
+      if (cd.p) G.orbitPads.push({ id: cd.p.id, x: cd.x, y: cd.y, w: W, h: Hh });
+      else G.orbitYou = { x: cd.x, y: cd.y, w: W, h: Hh };
+    }
+    // centre card: the judge
     const avg = scored ? scoreSum / scored : 0, heat = K.heat > .3;
-    c.save(); c.translate(cx, cy);
-    hexPath(c, 0, 0, CR); c.fillStyle = '#0d1014'; c.shadowColor = heat ? 'rgba(255,46,77,.7)' : 'rgba(255,122,42,.6)'; c.shadowBlur = 18; c.fill(); c.shadowBlur = 0;
-    c.strokeStyle = heat ? '#ff2e4d' : '#ff6a1a'; c.lineWidth = 1.6; c.stroke();
-    c.rotate(t * .5); c.setLineDash([4, 5]); hexPath(c, 0, 0, CR * .82); c.strokeStyle = 'rgba(85,214,255,.55)'; c.lineWidth = 1; c.stroke();
-    c.rotate(-t * 1.1); c.setLineDash([12, 6]); hexPath(c, 0, 0, CR * 1.18); c.strokeStyle = 'rgba(255,106,26,.35)'; c.stroke(); c.setLineDash([]);
-    c.restore();
-    // threat gauge around the core
-    c.lineWidth = 3; c.strokeStyle = 'rgba(90,52,24,.8)'; c.beginPath(); c.arc(cx, cy, CR * 1.32, Math.PI * .75, Math.PI * 2.25); c.stroke();
-    c.strokeStyle = avg >= 50 ? '#ff2e4d' : '#ff6a1a'; c.beginPath(); c.arc(cx, cy, CR * 1.32, Math.PI * .75, Math.PI * .75 + Math.PI * 1.5 * Math.min(1, avg / 100)); c.stroke();
-    c.textAlign = 'center'; c.fillStyle = '#ffffff'; let fs = Math.round(Math.max(11, r * .8)); c.font = `800 ${fs}px "DM Sans", sans-serif`; while (fs > 9 && c.measureText(ENV.BRAND_NAME || 'HEXWATCH').width > CR * 1.55) { fs--; c.font = `800 ${fs}px "DM Sans", sans-serif`; } c.fillText(ENV.BRAND_NAME || 'HEXWATCH', cx, cy - r * .25);
-    c.font = '400 9.5px "DM Mono", monospace'; const room = CR * 1.45, full = `core · ${K.status}`;
-    c.fillStyle = heat ? '#ff2e4d' : '#55d6ff'; c.fillText(c.measureText(full).width <= room ? full : K.status, cx, cy + r * .6);
-    const rk = `risk ${Math.round(avg)}`; if (CR > 34 && c.measureText(rk).width <= room) { c.fillStyle = '#8a7a70'; c.fillText(rk, cx, cy + r * .6 + 12); } c.textAlign = 'left';
-    // hover reticle with coordinates
-    const hv = G.hover && G.radarHit.find((o) => o.t === G.hover.t);
-    if (hv) {
-      const x = hv.cell.x, y = hv.cell.y, rr = r + 5 + Math.sin(now / 150) * 1.5;
-      c.save(); c.translate(x, y); c.rotate(reduce ? 0 : now / 900); c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; c.beginPath();
-      for (let k = 0; k < 3; k++) { const a0 = k * TAU / 3; c.arc(0, 0, rr, a0, a0 + .7); c.moveTo(Math.cos(a0 + TAU / 3) * rr, Math.sin(a0 + TAU / 3) * rr); }
-      c.stroke(); c.restore();
-      c.font = '400 9.5px "DM Mono", monospace'; c.fillStyle = '#d6f6ff';
-      c.fillText(`cell ${String(hv.i).padStart(3, '0')} · ring ${hv.cell.ring}`, x + r + 8, y - 4);
+    const CW = Math.min(R * 1.75, narrow ? 130 : 230), CH = narrow ? 56 : 70, cx0 = cx - CW / 2, cy0 = cy - CH / 2;
+    rrect(c, cx0, cy0, CW, CH, 7); c.fillStyle = 'rgba(11,14,18,.95)'; c.shadowColor = heat ? 'rgba(255,46,77,.8)' : 'rgba(255,122,42,.55)'; c.shadowBlur = 16 + (reduce ? 0 : Math.sin(t * 2) * 6) + swapGlow * 8; c.fill(); c.shadowBlur = 0;
+    c.strokeStyle = heat ? '#ff2e4d' : '#ff6a1a'; c.lineWidth = 1.4; c.stroke();
+    const split = narrow ? 0 : CW * .58;
+    c.textAlign = 'center';
+    const lx = narrow ? cx : cx0 + split / 2;
+    c.font = '500 8.5px "DM Mono", monospace'; c.fillStyle = '#ff8a3d'; c.fillText('DECISION', lx, cy0 + 12);
+    let fs = narrow ? 15 : 21; c.font = `800 ${fs}px "DM Sans", sans-serif`; const brand = ENV.BRAND_NAME || 'HEXWATCH';
+    while (fs > 9 && c.measureText(brand).width > (narrow ? CW : split) - 14) { fs--; c.font = `800 ${fs}px "DM Sans", sans-serif`; }
+    c.fillStyle = '#ffffff'; c.fillText(brand, lx, cy + (narrow ? 1 : 0));
+    c.font = '400 9px "DM Mono", monospace'; c.fillStyle = heat ? '#ff2e4d' : '#55d6ff'; c.fillText(K.status, lx, cy0 + CH - 11);
+    if (!narrow) {
+      c.strokeStyle = 'rgba(255,106,26,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(cx0 + split, cy0 + 10); c.lineTo(cx0 + split, cy0 + CH - 10); c.stroke();
+      const rx = cx0 + split + (CW - split) / 2;
+      c.font = '500 8.5px "DM Mono", monospace'; c.fillStyle = '#ff8a3d'; c.fillText('RISK AVG', rx, cy0 + 12);
+      c.font = '800 20px "DM Sans", sans-serif'; c.fillStyle = avg >= 50 ? '#ff2e4d' : '#f2ece8'; c.fillText(scored ? String(Math.round(avg)) : '–', rx, cy);
+      c.font = '400 9px "DM Mono", monospace'; c.fillStyle = '#8a7a70'; c.fillText(`${scored} scored`, rx, cy0 + CH - 11);
     }
+    c.textAlign = 'left';
+    // hovered bar: label next to it
+    const hv = G.hover && G.radarHit.find((o) => o.t === G.hover.t);
+    if (hv) { c.font = '700 10px "DM Mono", monospace'; c.fillStyle = '#ffffff'; c.textAlign = hv.bx < cx ? 'right' : 'left'; c.fillText(String(hv.t.sym || ''), hv.bx, hv.by); c.textAlign = 'left'; }
     // readouts
     c.font = '400 10px "DM Mono", monospace';
     const L0 = H.x0 + 2, Rx = H.x1 - 2, T = 40;
-    let lx = L0; const seg = (txt, col) => { c.fillStyle = col; c.fillText(txt, lx, T); lx += c.measureText(txt).width + 14; };
-    seg(`hive ${Math.min(toks.length, H.cells.length - CORE_CELLS)}/${H.cells.length - CORE_CELLS}`, '#8a7a70'); seg(`new ${fresh}`, '#55d6ff'); seg(`swapping ${hot}`, '#d6f6ff'); seg(`flagged ${flagged}`, flagged ? '#ff2e4d' : '#8a7a70');
-    const rt = H.x1 - H.x0 < 520 ? `mode: ${K.status}` : `mode: ${K.status} · swaps/m ${st.spm} · ${st.bps || '–'} blk/s`, rw = c.measureText(rt).width;
-    c.fillStyle = '#8a7a70'; c.textAlign = 'right'; c.fillText(rt, Rx, lx + 10 > Rx - rw ? T + 13 : T); c.textAlign = 'left';
+    let lx2 = L0; const seg = (txt, col) => { c.fillStyle = col; c.fillText(txt, lx2, T); lx2 += c.measureText(txt).width + 14; };
+    seg(`ring ${toks.length} tokens`, '#8a7a70'); seg(`new ${fresh}`, '#55d6ff'); seg(`swapping ${hot}`, '#d6f6ff'); if (!narrow) seg(`flagged ${flagged}`, flagged ? '#ff2e4d' : '#8a7a70');
+    const rt = narrow ? '' : `swaps/m ${st.spm} · ${st.bps || '–'} blk/s`, rw = c.measureText(rt).width;
+    if (rt && lx2 + 10 < Rx - rw) { c.fillStyle = '#8a7a70'; c.textAlign = 'right'; c.fillText(rt, Rx, T); c.textAlign = 'left'; }
     // crew row
     if (H.crewY) {
       const n = CREW.length, span = Math.min(H.x1 - H.x0 - 20, n * 70), gap = span / n, sx = cx - span / 2 + gap / 2;
-      c.fillStyle = '#8a7a70'; c.fillText('live · crew at work', H.x0 + 2, H.crewY - 16);
-      CREW.forEach(([id, sub], i) => {
-        const x = sx + i * gap, y = H.crewY, live = (G.agentPing[id] || 0) > now, r = 11;
+      CREW.forEach(([id], i) => {
+        const x = sx + i * gap, y = H.crewY, live = (G.agentPing[id] || 0) > now, r = 9;
         if (live) { c.fillStyle = 'rgba(255,122,42,.25)'; c.beginPath(); c.arc(x, y, r + 5 + Math.sin(now / 120) * 1.5, 0, 7); c.fill(); }
         c.fillStyle = live ? (id === 'judge' && K.heat > .3 ? '#ff2e4d' : '#55d6ff') : '#1a1f25'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
         c.strokeStyle = live ? '#ffffff' : '#4a2a16'; c.lineWidth = 1.2; c.stroke();
-        // four-point star glyph
         c.fillStyle = live ? '#0b0e12' : '#ff6a1a'; c.beginPath();
-        for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4 - Math.PI / 2 + (live && !reduce ? now / 400 : 0), rr = k % 2 ? 2 : 6; k ? c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr) : c.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
+        for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4 - Math.PI / 2 + (live && !reduce ? now / 400 : 0), rr = k % 2 ? 1.6 : 5; k ? c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr) : c.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
         c.closePath(); c.fill();
-        c.textAlign = 'center'; c.fillStyle = live ? '#f2ece8' : '#8a7a70'; c.fillText(id, x, y + r + 10); c.textAlign = 'left';
+        c.textAlign = 'center'; c.fillStyle = live ? '#f2ece8' : '#8a7a70'; c.font = '400 9.5px "DM Mono", monospace'; c.fillText(id, x, y + r + 9); c.textAlign = 'left';
       });
     }
   }
@@ -757,7 +825,9 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
   G.cv.addEventListener('click', (e) => {
     if (G.hover) return openCert(G.hover.t.token);
     const b = G.cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
-    const p = G.pads.find((o) => mx >= o.x && mx <= o.x + o.w && my >= o.y && my <= o.y + o.h);
+    const inBox = (o) => o && mx >= o.x && mx <= o.x + o.w && my >= o.y && my <= o.y + o.h;
+    if (inBox(G.orbitYou)) { $('#scanIn').focus(); $('#scanIn').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    const p = G.pads.find(inBox) || (G.orbitPads || []).find(inBox);
     if (p) { S.padFilter = S.padFilter === p.id ? 'all' : p.id; $('#padFilter').value = S.padFilter; renderArrivals(); }
   });
 
@@ -775,8 +845,8 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
   function onTicks(list) {
     const now = performance.now();
     list.forEach((x, i) => {
-      x.t = Date.now(); S.swaps.unshift(x);
-      setTimeout(() => { G.pulses.push({ token: x.token, side: x.side, usd: x.usd, t0: performance.now() }); G.flash.set(x.token, performance.now() + 500); }, Math.min(1400, i * (1400 / Math.max(1, list.length))));
+      x.t = Date.now(); S.swaps.unshift(x); if (x.pad) G.padPing[x.pad] = now + 1500;
+      setTimeout(() => { G.pulses.push({ token: x.token, side: x.side, usd: x.usd, t0: performance.now() }); G.flash.set(x.token, performance.now() + 500); (G.spark || (G.spark = new Map())).set(x.token, performance.now() + 900); }, Math.min(1400, i * (1400 / Math.max(1, list.length))));
     });
     if (S.swaps.length > 120) S.swaps.length = 120;
     if (list.length) dispatch('tracer');
