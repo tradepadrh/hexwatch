@@ -135,6 +135,8 @@ scanner.on("pool", ({ token: t, pool: p, migrate, live }) => {
   if (migrate) enqueue(t.id);
 });
 scanner.on("whale", (w) => pushEvent("whale", w));
+// a token whose name could not be read at launch (RPC busy) got its real ticker later: tell open pages
+scanner.on("meta", (m) => { for (const e of feed) if (e.token === m.token && (!e.sym || e.sym.includes("…"))) e.sym = m.sym; broadcast("meta", m); });
 // every swap, batched: the UI animates them (pulses on the launch graph, the trade tape)
 let tickBuf = []; const swapTimes = [];
 scanner.on("swap", (x) => { if (tickBuf.length < 80) tickBuf.push(x); swapTimes.push(Date.now()); });
@@ -285,7 +287,7 @@ function renderIndex() {
   const S = SITE();
   const boot = `window.HEXWATCH_ENV=${JSON.stringify({ ...S, AI_ENABLED: ai.enabled() })};`;
   return INDEX.replace("<!--HEXWATCH_META-->", metaTags())
-    .replace(/<!--BRAND_NAME-->[^<]*<!--\/BRAND_NAME-->/, escAttr(S.BRAND_NAME)).replace(/<!--BRAND_SUB-->[^<]*<!--\/BRAND_SUB-->/, escAttr(S.BRAND_SUB))
+    .replace(/<!--BRAND_NAME-->[^<]*<!--\/BRAND_NAME-->/g, escAttr(S.BRAND_NAME)).replace(/<!--BRAND_SUB-->[^<]*<!--\/BRAND_SUB-->/g, escAttr(S.BRAND_SUB))
     .replace("/*HEXWATCH_BOOT*/", boot.replace(/</g, "\\u003c"));
 }
 function send(res, code, body, type = "application/json; charset=utf-8") { res.writeHead(code, { "content-type": type, "access-control-allow-origin": "*", "cache-control": "no-store" }); res.end(typeof body === "string" ? body : JSON.stringify(body)); }

@@ -187,111 +187,205 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 .feed{list-style:none;margin:0;padding:0}.feed li{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px;padding:3px 0;border-top:1px dashed var(--line)}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--hi);color:var(--or-ink);padding:6px 12px;z-index:60;font-weight:700;display:none;max-width:92vw}
 .sr{position:absolute;left:-9999px}
-@media (max-width:1280px){.deck{grid-template-columns:240px minmax(0,1fr)}.pads{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}.bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media (max-width:760px){.deck{grid-template-columns:minmax(0,1fr)}.pads{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bottom{grid-template-columns:minmax(0,1fr)}.tape{top:0;position:relative}.graph{min-height:480px}.cv{min-height:420px}.bar nav{margin-left:0}.okl{columns:1}}
-@media (max-width:460px){.pads{grid-template-columns:minmax(0,1fr)}html{font-size:12px}}
+/* ===== layout: one centred column (hero → engine → panels → launchpads → markets → agent) ===== */
+.wrap{max-width:1240px;margin:0 auto;padding-left:18px;padding-right:18px}
+.bar{padding:0;display:block}
+.bar-in{display:flex;align-items:center;gap:14px;height:46px}
+.bar .live{color:var(--dim);white-space:nowrap}
+.tape{top:46px}
+.hero{padding-top:34px;padding-bottom:6px}
+.hero h1{margin:0;font:800 clamp(30px,5.2vw,58px)/1 var(--sans);letter-spacing:-.025em;text-shadow:0 0 28px rgba(255,106,26,.35)}
+.hero h1 span{color:var(--faint);font-weight:500}
+.hero .tag{margin:12px 0 0;color:var(--dim);max-width:72ch}
+.hero .tag i{font-style:normal;color:var(--line-2);margin:0 6px}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 22px;margin-top:26px}
+.stats span{display:block;color:var(--faint);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.stats b{display:block;font:800 clamp(20px,2.4vw,30px)/1.15 var(--sans);letter-spacing:-.02em;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats div:nth-child(2) b{color:var(--or);text-shadow:0 0 16px rgba(255,106,26,.45)}
+.sub{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;color:var(--ink);font-size:12px}
+.sub .k{color:var(--faint)}
+.hero .ticks{margin:12px 0 0;height:6px;max-width:100%}
+.search{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:8px;margin-top:20px;padding:8px;border:1px solid rgba(255,106,26,.45);background:rgba(13,16,20,.8);box-shadow:0 0 22px rgba(255,106,26,.12)}
+.search .inp,.search select{height:44px;font-size:14px}
+.search .b{height:44px;padding:0 26px;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+#caStrip{margin-top:10px}
+.eng{padding-top:26px}
+.pipe{display:flex;justify-content:space-between;align-items:center;gap:6px 16px;flex-wrap:wrap;padding:0 2px 10px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.pipe .steps b{color:var(--or)} .pipe .steps span{color:var(--ink)}
+.pipe .chain span{color:var(--faint);margin-left:10px}.pipe .chain span::before{content:"› ";color:var(--line-2)}
+.pipe .chain span.on{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.graph{min-height:0}
+.graph .cv{min-height:0;height:clamp(560px,62vw,720px);flex:none}
+.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.panels .p{overflow:hidden}
+.panels .wide{grid-column:span 2}
+.panels .log,.panels .swaps{max-height:260px}
+.arr{max-height:300px;overflow:auto}
+.blk{padding-top:30px}
+.shead{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:12px}
+.shead h2{margin:0;font:800 15px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.shead span{color:var(--faint);font-size:12px}
+.shead .b{margin-left:auto}
+.pads{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pad.more{display:flex;align-items:center;justify-content:center;text-align:center;min-height:120px;color:var(--dim)}
+.pad.more b{display:block;font:800 26px/1 var(--sans);color:var(--hi);margin-bottom:4px}
+.mkwrap .p{margin:0}
+.askp .pb{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px 16px;align-items:start}
+.askp .chat{grid-column:1;grid-row:1 / span 2;max-height:300px;min-height:120px;margin:0}
+.askp form{grid-column:2;grid-row:1}
+.askp .sugg{grid-column:2;grid-row:2;margin:0}
+.askp .mode{grid-column:1 / -1}
+.status{margin-top:30px;justify-content:center}
+/* tablet */
+@media (max-width:1100px){
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panels .wide{grid-column:1 / -1}
+  .pads{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* phone */
+@media (max-width:700px){
+  .wrap{padding-left:12px;padding-right:12px}
+  .bar-in{height:auto;padding-top:8px;padding-bottom:8px;flex-wrap:wrap;gap:8px 12px}
+  .bar nav{order:3;width:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .bar nav::-webkit-scrollbar{display:none}
+  .bar nav .b{flex:none;padding:7px 12px}
+  .bar .live{margin-left:auto}
+  .tape{position:relative;top:0}
+  .hero{padding-top:22px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:20px}
+  .sub{gap:4px 14px;font-size:11.5px}
+  .search{grid-template-columns:minmax(0,1fr) auto;padding:6px}
+  .search select{grid-column:1 / -1;grid-row:2;height:40px}
+  .search .inp{font-size:16px}
+  .search .b{padding:0 16px}
+  .pipe{font-size:10.5px}.pipe .chain{display:none}
+  .graph .cv{height:640px}
+  .panels{grid-template-columns:minmax(0,1fr)}
+  .panels .wide{grid-column:auto}
+  .pads{grid-template-columns:minmax(0,1fr)}
+  .shead .b{margin-left:0}
+  .askp .pb{grid-template-columns:minmax(0,1fr)}
+  .askp .chat,.askp form,.askp .sugg{grid-column:1;grid-row:auto}
+  .askp .sugg button{padding:6px 9px}
+  .askp .inp{font-size:16px}
+  .log li{grid-template-columns:54px 52px minmax(0,1fr)}
+  .modal{padding:0}
+  .sheet{min-height:100%;clip-path:none}
+  #mBody{padding:12px}
+  .sheet h2{font-size:21px}
+  .sheet table{display:block;overflow-x:auto}
+  #graphNote{display:none}
+  .status{flex-direction:column;align-items:center;gap:4px;text-align:center}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <header class="bar">
+  <div class="bar-in wrap">
   <div class="logo"><svg viewBox="0 0 200 200" aria-hidden="true"><polygon points="100.00,12.00 176.21,56.00 176.21,144.00 100.00,188.00 23.79,144.00 23.79,56.00" fill="#12161b"></polygon><path d="M100.00,12.00 L132.82,92.73 M176.21,56.00 L122.71,124.79 M176.21,144.00 L89.89,132.06 M100.00,188.00 L67.18,107.27 M23.79,144.00 L77.29,75.21 M23.79,56.00 L110.11,67.94" stroke="#ff6a1a" stroke-width="9.32" stroke-linecap="round" fill="none"></path><polygon points="110.11,67.94 132.82,92.73 122.71,124.79 89.89,132.06 67.18,107.27 77.29,75.21" fill="#0b0e12" stroke="#ff6a1a" stroke-width="5.76" stroke-linejoin="round"></polygon><circle cx="100" cy="100" r="12.84" fill="#55d6ff"></circle><polygon points="100.00,12.00 176.21,56.00 176.21,144.00 100.00,188.00 23.79,144.00 23.79,56.00" fill="none" stroke="#ff6a1a" stroke-width="15.08" stroke-linejoin="round"></polygon></svg><!--BRAND_NAME-->HEXWATCH<!--/BRAND_NAME--> <span>/ <!--BRAND_SUB-->ELYSIUM<!--/BRAND_SUB--></span></div>
-  <span class="num"><span class="dot" id="dot"></span><span id="netState">connecting…</span></span>
-  <span class="num"><span class="k">block</span> <b id="nBlock">–</b></span>
-  <span class="num"><span class="k">blk/s</span> <b id="nBps">–</b></span>
-  <span class="num"><span class="k">hype</span> <b id="nHype">–</b></span>
-  <span class="num"><span class="k">swaps/min</span> <b id="nSpm">–</b></span>
-  <span class="num"><span class="k">tps</span> <b id="nTps">–</b></span>
-  <span class="num"><span class="k">gas</span> <b id="nGas">–</b></span>
-  <span class="num"><span class="k">utc+7</span> <b id="clock">–</b></span>
+  <span class="num live"><span class="dot" id="dot"></span><span id="netState">connecting…</span></span>
   <nav aria-label="Views">
     <button class="b" data-open="launchpads">launchpads</button>
     <button class="b" data-open="daily">today</button>
     <button class="b" data-open="kit">api</button>
     <button class="b" id="bPass">holder pass</button>
   </nav>
+  </div>
 </header>
 <div class="tape num" aria-hidden="true"><div id="tape"><span class="k">waiting for trades…</span></div></div>
 
-<main class="deck">
-  <div class="col">
-    <section class="p" aria-labelledby="hScan">
-      <div class="ph"><span id="hScan">scanner</span><small id="scanState">live</small></div>
+<main>
+<section class="hero wrap" aria-labelledby="hTitle">
+  <h1 id="hTitle"><!--BRAND_NAME-->HEXWATCH<!--/BRAND_NAME--> <span>// <!--BRAND_SUB-->ELYSIUM<!--/BRAND_SUB--></span></h1>
+  <p class="tag">every launch on every launchpad <i>·</i> each token scored the moment it lands <i>·</i> read straight from the chain</p>
+  <div class="stats num">
+    <div><span>clock utc+7</span><b id="clock">–</b></div>
+    <div><span>launches seen</span><b id="cLaunch">0</b></div>
+    <div><span>volume 24h</span><b id="cVol">–</b></div>
+    <div><span>pads active</span><b id="cPads">–</b></div>
+    <div><span>pools</span><b id="cPools">–</b></div>
+    <div><span>hype</span><b id="nHype">–</b></div>
+  </div>
+  <div class="sub num">
+    <span><span class="k">block</span> <b id="nBlock">–</b></span>
+    <span><span class="k">blk/s</span> <b id="nBps">–</b></span>
+    <span><span class="k">swaps/min</span> <b id="nSpm">–</b></span>
+    <span><span class="k">tps</span> <b id="nTps">–</b></span>
+    <span><span class="k">gas</span> <b id="nGas">–</b></span>
+    <span><span class="k">lag</span> <b id="cLag">–</b></span>
+    <span class="scanstate"><span class="k">scanner</span> <b id="scanState">live</b></span>
+  </div>
+  <div class="ticks half" id="ticks" aria-hidden="true"></div>
+  <form class="search" id="scanForm" role="search">
+    <label class="sr" for="scanIn">Token address or transaction hash</label>
+    <input class="inp" id="scanIn" placeholder="0x… paste a token address or tx hash" spellcheck="false" autocomplete="off">
+    <label class="sr" for="padFilter">Focus a launchpad</label><select id="padFilter"><option value="all">all launchpads</option></select>
+    <button class="b fill">scan</button>
+  </form>
+  <section class="p" id="caStrip" hidden></section>
+</section>
+
+<section class="wrap eng" aria-labelledby="hArr">
+  <div class="pipe num"><span class="steps"><b id="stepNo">STEP 01</b> <span id="stepName">READ BLOCK</span></span><span class="chain" id="stepChain"></span></div>
+  <section class="p graph" id="river">
+    <div class="ph"><span id="hArr">launch graph · launchpad → token</span><small id="graphNote">hover a node · click to open</small></div>
+    <div class="cv"><canvas id="riverCv" role="img" aria-label="Wiring graph: each launchpad on the left is wired to the tokens it launched. Orange wires are new or flagged tokens."></canvas></div>
+  </section>
+  <div class="panels">
+    <section class="p" aria-labelledby="hLog">
+      <div class="ph"><span id="hLog">&gt;_ feed.log</span><small>live</small></div>
+      <div class="pb"><ul class="log num" id="feed"></ul><div class="prompt">hexwatch@elysium:~$ tail -f events</div></div>
+    </section>
+    <section class="p" aria-labelledby="hSw">
+      <div class="ph"><span id="hSw">swap tape</span><small id="swNote">every swap</small></div>
+      <div class="pb"><ul class="swaps num" id="swaps"><li class="empty">waiting for trades…</li></ul></div>
+    </section>
+    <section class="p" aria-labelledby="hMk2">
+      <div class="ph"><span id="hMk2">market · live</span><small id="mkWin">on-chain</small></div>
       <div class="pb">
-        <div class="dim">launches seen</div>
-        <div class="big num" id="cLaunch">00</div>
-        <div class="ticks half" id="ticks"></div>
-        <div class="kv num">
-          <span>volume 24h</span><span id="cVol">–</span>
-          <span>pads active</span><span id="cPads">–</span>
-          <span>pools</span><span id="cPools">–</span>
-          <span>lag</span><span id="cLag">–</span>
-        </div>
-        <div class="row"><label class="sr" for="padFilter">Focus a launchpad</label><select id="padFilter"><option value="all">all launchpads</option></select></div>
+      <div class="counter num"><div><div class="dim">flagged / scanned</div><div class="big" id="flagCount">0 / 0</div></div><div style="text-align:right"><div class="dim">launches 1h</div><div class="big" style="font-size:30px" id="l1h">0</div></div></div>
+      <div class="hist" id="hist" aria-label="Volume per sample, newest in orange"></div>
+      <div class="stats4 num"><div><span>vol 5m</span><b id="sV5">–</b></div><div><span>liquidity</span><b id="sLiq">–</b></div><div><span>swaps</span><b id="sSw">–</b></div><div><span>hype</span><b id="sHype">–</b></div></div>
       </div>
     </section>
-    <section class="p" aria-labelledby="hCheck">
-      <div class="ph"><span id="hCheck">check</span><small>token or tx</small></div>
-      <form class="pb" id="scanForm" role="search">
-        <label class="sr" for="scanIn">Token address or transaction hash</label>
-        <input class="inp" id="scanIn" placeholder="0x… paste address or tx hash" spellcheck="false" autocomplete="off">
-        <div class="row"><button class="b fill">scan</button></div>
-      </form>
-    </section>
-    <section class="p" aria-labelledby="hAsk">
-      <div class="ph"><span id="hAsk">ask</span><small>agent</small></div>
-      <div class="pb">
-        <div class="chat" id="chat" aria-live="polite"></div>
-        <form id="askForm"><label class="sr" for="askIn">Question</label><input class="inp" id="askIn" placeholder="ask about a $ticker or launchpad" autocomplete="off"></form>
-        <div class="sugg" id="sugg"><button>What launched in the last 5 minutes?</button><button>Which launchpad is busiest?</button><button>Show the riskiest new token</button><button>Top tokens by volume</button><button>What is HYPE trading at?</button></div>
-        <div class="mode" id="askMode"></div>
-      </div>
+    <section class="p wide" aria-labelledby="hRadar">
+      <div class="ph"><span id="hRadar">threat radar</span><small id="radarNote">score · signals</small></div>
+      <div class="pb tscroll"><table class="num"><thead><tr><th>score</th><th>token</th><th>pad</th><th>signals</th></tr></thead><tbody id="radar"></tbody></table></div>
     </section>
     <section class="p" aria-labelledby="hArrL">
       <div class="ph"><span id="hArrL">arrivals</span><small id="arrCount"></small></div>
       <div class="pb"><ul class="arr" id="arrivals"><li class="empty">reading the chain…</li></ul></div>
     </section>
-    <section class="p" id="caStrip" hidden></section>
   </div>
-
-  <section class="p graph" id="river" aria-labelledby="hArr">
-    <div class="ph"><span id="hArr">launch graph · launchpad → token</span><small id="graphNote">hover a node · click to open</small></div>
-    <div class="cv"><canvas id="riverCv" role="img" aria-label="Wiring graph: each launchpad on the left is wired to the tokens it launched. Orange wires are new or flagged tokens."></canvas></div>
-    <div class="step num"><span><b id="stepNo">STEP 01</b> · <span id="stepName">READ BLOCK</span></span><span class="chain" id="stepChain"></span></div>
-  </section>
-
-  <section class="pads" id="padGrid" aria-labelledby="hPads"><h2 class="sr" id="hPads">Launchpads</h2></section>
-</main>
-
-<section class="bottom">
-  <section class="p" aria-labelledby="hLog">
-    <div class="ph"><span id="hLog">&gt;_ feed.log</span><small>live</small></div>
-    <div class="pb"><ul class="log num" id="feed"></ul><div class="prompt">hexwatch@elysium:~$ tail -f events</div></div>
-  </section>
-  <section class="p" aria-labelledby="hSw">
-    <div class="ph"><span id="hSw">swap tape</span><small id="swNote">every swap</small></div>
-    <div class="pb"><ul class="swaps num" id="swaps"><li class="empty">waiting for trades…</li></ul></div>
-  </section>
-  <section class="p" aria-labelledby="hRadar">
-    <div class="ph"><span id="hRadar">threat radar</span><small id="radarNote">score · signals</small></div>
-    <div class="pb"><table class="num"><thead><tr><th>score</th><th>token</th><th>pad</th><th>signals</th></tr></thead><tbody id="radar"></tbody></table></div>
-  </section>
-  <section class="p" aria-labelledby="hMk2">
-    <div class="ph"><span id="hMk2">market · live</span><small id="mkWin">on-chain</small></div>
-    <div class="pb">
-      <div class="counter num"><div><div class="dim">flagged / scanned</div><div class="big" id="flagCount">0 / 0</div></div><div style="text-align:right"><div class="dim">launches 1h</div><div class="big" style="font-size:30px" id="l1h">0</div></div></div>
-      <div class="hist" id="hist" aria-label="Volume per sample, newest in orange"></div>
-      <div class="stats4 num"><div><span>vol 5m</span><b id="sV5">–</b></div><div><span>liquidity</span><b id="sLiq">–</b></div><div><span>swaps</span><b id="sSw">–</b></div><div><span>hype</span><b id="sHype">–</b></div></div>
-    </div>
-  </section>
 </section>
 
-<section class="mk">
+<section class="wrap blk" aria-labelledby="hPads">
+  <div class="shead"><h2 id="hPadsT">// launchpads</h2><span>labelled pads first, by volume</span><button class="b" data-open="launchpads">all launchpads</button></div>
+  <section class="pads" id="padGrid" aria-labelledby="hPads"><h2 class="sr" id="hPads">Launchpads</h2></section>
+</section>
+
+<section class="wrap blk mkwrap" aria-labelledby="hMk">
+  <div class="shead"><h2>// markets</h2><span>every pool priced from on-chain reserves</span></div>
   <section class="p" aria-labelledby="hMk">
     <div class="ph"><span id="hMk">markets</span><div class="tabs" role="tablist" id="mkTabs"><button role="tab" aria-selected="true" data-by="vol24hUsd">volume</button><button role="tab" aria-selected="false" data-by="vol5mUsd">5 min</button><button role="tab" aria-selected="false" data-by="mcUsd">mcap</button></div></div>
     <div class="pb tscroll"><table class="num"><thead><tr><th>token</th><th>launchpad</th><th class="r">price</th><th class="r">mcap</th><th class="r">liquidity</th><th class="r">volume</th><th class="r">24h</th><th class="r">risk</th></tr></thead><tbody id="mkBody"></tbody></table></div>
   </section>
 </section>
+
+<section class="wrap blk" aria-labelledby="hAsk">
+  <div class="shead"><h2 id="hAsk">// ask the agent</h2><span>answers come from the live data on this page</span></div>
+  <section class="p askp">
+    <div class="pb">
+    <div class="chat" id="chat" aria-live="polite"></div>
+        <form id="askForm"><label class="sr" for="askIn">Question</label><input class="inp" id="askIn" placeholder="ask about a $ticker or launchpad" autocomplete="off"></form>
+        <div class="sugg" id="sugg"><button>What launched in the last 5 minutes?</button><button>Which launchpad is busiest?</button><button>Show the riskiest new token</button><button>Top tokens by volume</button><button>What is HYPE trading at?</button></div>
+        <div class="mode" id="askMode"></div>
+    </div>
+  </section>
+</section>
+</main>
 
 <div class="status"><span><i></i>elysium 99901 · hyperliquid L2 by kinetiq</span><span>source: rpc only · v4 PoolManagers ×6 · V3 factories ×13</span><span>observation, not advice · a low score does not mean safe</span></div>
 
@@ -379,7 +473,14 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
 
   // ---------- launchpad cards (right grid) ----------
   function renderPads() {
-    const pads = [...S.pads.filter((p) => p.tracked || p.vol24hUsd), ...S.pads.filter((p) => !p.tracked && !p.vol24hUsd && p.id !== 'dex')].slice(0, 12);
+    // labelled launchpads first (busiest first), then the busiest unlabelled hooks; the rest collapse into one card
+    const byVol = (a, b) => (b.vol24hUsd || 0) - (a.vol24hUsd || 0) || (b.tracked || 0) - (a.tracked || 0);
+    const lab = S.pads.filter((p) => p.labelled !== false && p.id !== 'dex' && (p.tracked || p.vol24hUsd)).sort(byVol);
+    const unl = S.pads.filter((p) => p.labelled === false && (p.tracked || p.vol24hUsd)).sort(byVol);
+    const dex = S.pads.filter((p) => p.id === 'dex' && (p.tracked || p.vol24hUsd));
+    const cap = innerWidth < 700 ? 6 : 11;
+    const pads = [...lab, ...dex, ...unl.slice(0, lab.length >= 8 ? 0 : 3)].slice(0, cap);
+    const hidden = lab.length + dex.length + unl.length - pads.length;
     $('#padGrid').innerHTML = '<h2 class="sr" id="hPads">Launchpads</h2>' + (pads.length ? pads.map((p) => {
       const toks = S.tokens.filter((t) => t.pad === p.id).slice(0, 9);
       const live = p.launches5m > 0 || p.vol5mUsd > 0;
@@ -391,7 +492,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
         <div class="cells num">${toks.map((t) => `<span class="${t.threat && t.threat.score >= 50 ? 'hot' : Date.now() - Date.parse(t.created) < 120000 ? 'new' : ''}" data-ca="${t.token}" title="${esc(t.sym)} · ${t.threat ? 'score ' + t.threat.score : 'scan pending'}">${esc(t.sym)}</span>`).join('')}${'<span>·</span>'.repeat(Math.max(0, 3 - toks.length))}</div>
         <div class="spark" title="launches per 2.5 min, last hour">${bars.map((v, i) => `<i class="${i === 23 && v ? 'on' : ''}" style="height:${v ? Math.max(15, v / bmax * 100) : 4}%"></i>`).join('')}</div>
         <div class="foot"><span>${esc((p.pms && p.pms.length ? 'pm ' + p.pms.join('+') : p.model || '').slice(0, 34))}</span><span>${p.launches5m ? p.launches5m + ' in 5m' : ''}</span></div></div></article>`;
-    }).join('') : '<div class="p"><div class="ph">launchpads</div><div class="pb empty">launchpads appear as soon as their first pool is seen</div></div>');
+    }).join('') + (hidden > 0 ? `<button class="p pad more" data-open="launchpads"><span><b>+${hidden}</b>more launchpads and unlabelled hooks<br><span class="or">open the full list</span></span></button>` : '') : '<div class="p"><div class="ph">launchpads</div><div class="pb empty">launchpads appear as soon as their first pool is seen</div></div>');
   }
 
   // ---------- bottom: log, radar, markets ----------
@@ -573,7 +674,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     const L0 = H.x0 + 2, Rx = H.x1 - 2, T = 40;
     let lx = L0; const seg = (txt, col) => { c.fillStyle = col; c.fillText(txt, lx, T); lx += c.measureText(txt).width + 14; };
     seg(`hive ${Math.min(toks.length, H.cells.length - CORE_CELLS)}/${H.cells.length - CORE_CELLS}`, '#8a7a70'); seg(`new ${fresh}`, '#55d6ff'); seg(`swapping ${hot}`, '#d6f6ff'); seg(`flagged ${flagged}`, flagged ? '#ff2e4d' : '#8a7a70');
-    const rt = `mode: ${K.status} · swaps/m ${st.spm} · ${st.bps || '–'} blk/s`, rw = c.measureText(rt).width;
+    const rt = H.x1 - H.x0 < 520 ? `mode: ${K.status}` : `mode: ${K.status} · swaps/m ${st.spm} · ${st.bps || '–'} blk/s`, rw = c.measureText(rt).width;
     c.fillStyle = '#8a7a70'; c.textAlign = 'right'; c.fillText(rt, Rx, lx + 10 > Rx - rw ? T + 13 : T); c.textAlign = 'left';
     // crew row
     if (H.crewY) {
@@ -633,7 +734,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
     }
     G.hit = [];
     for (const n of G.toks) {
-      const t = n.t, crit = t.threat && t.threat.score >= 75, flag = t.threat && t.threat.score >= 50, fresh = tnow - Date.parse(t.created) < 90000, p = padOf.get(t.pad), dim = p && !p.active, fl = (G.flash.get(t.token) || 0) > now;
+      const t = S.byToken.get(n.t.token) || n.t, crit = t.threat && t.threat.score >= 75, flag = t.threat && t.threat.score >= 50, fresh = tnow - Date.parse(t.created) < 90000, p = padOf.get(t.pad), dim = p && !p.active, fl = (G.flash.get(t.token) || 0) > now;
       c.fillStyle = G.hover === n ? '#ffffff' : fl ? 'rgba(85,214,255,.9)' : crit ? BAD : flag ? '#2a0a12' : fresh ? '#0e2a33' : '#14181d'; c.fillRect(n.x, n.y, n.w, n.h);
       c.strokeStyle = dim ? '#1c1f23' : flag ? BAD : fresh ? HI : '#4a2a16'; c.lineWidth = 1; c.strokeRect(n.x + .5, n.y + .5, n.w - 1, n.h - 1);
       c.fillStyle = G.hover === n || fl ? '#0b0e12' : crit ? '#2a0410' : flag ? '#ff7a8e' : dim ? '#5a4a40' : fresh ? '#ffffff' : '#d8c8bc';
@@ -723,6 +824,7 @@ tbody tr{cursor:pointer} tbody tr:hover td{background:var(--cell)}
       renderFeed();
     });
     es.addEventListener('ticks', (m) => onTicks(JSON.parse(m.data)));
+    es.addEventListener('meta', (m) => { const x = JSON.parse(m.data); for (const t of [S.byToken.get(x.token), ...S.tokens.filter((t) => t.token === x.token), ...S.top.filter((t) => t.token === x.token)]) if (t) { t.sym = x.sym; t.name = x.name; } });
     es.addEventListener('scan', (m) => { const s = JSON.parse(m.data), t = S.byToken.get(s.token); dispatch('judge', s.score >= 50); if ((s.signals || []).some((x) => /SELL BLOCKED|HOOK TAX|UNLABELLED HOOK/.test(x))) setTimeout(() => dispatch('auditor', true), 400); if (t) { t.threat = s; renderArrivals(); renderCounts(); } });
   }
 
